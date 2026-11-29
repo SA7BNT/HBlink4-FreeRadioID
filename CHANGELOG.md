@@ -4,6 +4,13 @@ Alle Versionen von **HBlink4-FreeRadioID** (DMR Die N8schicht), die neueste oben
 Die Nummern folgen [Semantic Versioning](https://semver.org/lang/de/): `MAJOR.MINOR.PATCH`.
 Wie Versionen entstehen, steht in [docs/de/versionen.md](docs/de/versionen.md).
 
+## [1.21.1] – 2026-11-29
+
+### 🛠️ Logo-Werkzeug robuster
+- `tools/n8logos/brand.py` erkennt seine Markierungen für Logo und Familienleiste nur noch, wenn sie allein in einer Zeile am
+  Seitenanfang bzw. -ende stehen. Eine Erwähnung im Text kann so nie mehr Inhalt entfernen (im adn-frn-server war das in 2.42 passiert;
+  hier war keine Seite betroffen – geprüft).
+
 ## [1.21.0] – 2026-11-29
 
 ### 🌙 Das N8schicht-Logo-Set in Dashboard, APRS-Karte, Handbüchern, Doku und Anleitungen

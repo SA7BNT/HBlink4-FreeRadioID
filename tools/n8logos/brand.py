@@ -61,11 +61,13 @@ def icons(set_dir: Path, system: str, out: Path, name: str = "") -> None:
 
 
 def _block(text: str, tag: str, new: str, where: str) -> str:
-    rx = re.compile(rf"\n?<!-- {tag} -->.*?<!-- /{tag} -->\n?", re.S)
-    text = rx.sub("\n" if where == "end" else "", text)
+    """Replace our own block. Markers count only on a line of their own – a mention in the text is never touched –
+    the logo block only at the very top, the family strip only at the very end."""
     if where == "top":
-        return new + "\n" + text.lstrip("\n")
-    return text.rstrip("\n") + "\n\n" + new + "\n"
+        rx = re.compile(rf"\A\s*^<!-- {tag} -->$.*?^<!-- /{tag} -->$\n*", re.S | re.M)
+        return new + "\n" + rx.sub("", text, count=1).lstrip("\n")
+    rx = re.compile(rf"\n*^<!-- {tag} -->$(?:(?!^<!-- {tag} -->$).)*?^<!-- /{tag} -->$\s*\Z", re.S | re.M)
+    return rx.sub("", text, count=1).rstrip("\n") + "\n\n" + new + "\n"
 
 
 def docs(set_dir: Path, repo: Path, system: str, lang: str, files) -> None:
