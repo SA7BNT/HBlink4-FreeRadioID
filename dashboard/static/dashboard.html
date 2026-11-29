@@ -4,9 +4,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>DMR Die N8schicht</title>
-    <link rel="icon" id="favicon" type="image/svg+xml" href="/static/n8schicht-icon.svg">
-    <link rel="alternate icon" type="image/png" href="/static/n8schicht-icon-192.png">
-    <link rel="apple-touch-icon" href="/static/n8schicht-icon-192.png">
+    <link rel="icon" id="favicon" type="image/svg+xml" href="/static/n8logos/hblink4-mini.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="/static/n8logos/icons/hblink4/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/static/n8logos/icons/hblink4/favicon-16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/static/n8logos/icons/hblink4/apple-touch-icon.png">
+    <link rel="manifest" href="/static/n8logos/icons/hblink4/site.webmanifest">
     <meta name="theme-color" content="#0b1224">
     <link rel="stylesheet" href="/static/n8-theme.css">
     <script src="/static/n8-theme.js"></script>
@@ -2538,7 +2540,7 @@
         <div class="topbar">
         <header>
             <div class="header-branding">
-                <img src="/static/n8schicht-icon.svg" alt="DMR Die N8schicht" class="logo">
+                <img src="/static/n8logos/hblink4.svg" alt="DMR Die N8schicht" class="logo">
                 <div>
                     <h1 id="dashboardTitle">DMR Die N8schicht</h1>
                     <div style="color: #64748b; font-size: 12px; margin-top: 4px;" id="serverName"></div>
@@ -2938,10 +2940,10 @@
                 document.getElementById('serverName').textContent = serverName;
 
                 // Optional branding: own logo and favicon (paths under /static or full URLs)
-                const logo = config.logo || '/static/n8schicht-icon.svg';
+                const logo = config.logo || '/static/n8logos/hblink4.svg';
                 if (document.querySelector('.logo').getAttribute('src') !== logo) document.querySelector('.logo').src = logo;
                 document.querySelector('.logo').alt = title;
-                document.getElementById('favicon').href = config.favicon || logo;
+                document.getElementById('favicon').href = config.favicon || config.logo || '/static/n8logos/hblink4-mini.svg';   // small: the mini badge of the logo set
                 
                 // Show announcement banner if enabled and text exists
                 if (config.announcement && config.announcement.enabled && config.announcement.text && config.announcement.text.trim()) {
@@ -4125,8 +4127,8 @@
             const pv = document.getElementById('apPreview'); if (!pv) return;
             pv.querySelector('.pv-title').textContent = a.dashboard_title || 'DMR Die N8schicht';
             pv.querySelector('.pv-sub').textContent = a.server_name || '';
-            pv.querySelector('.pv-logo').src = a.logo || '/static/n8schicht-icon.svg';
-            pv.querySelector('.pv-fav').src = a.favicon || a.logo || '/static/n8schicht-icon.svg';
+            pv.querySelector('.pv-logo').src = a.logo || '/static/n8logos/hblink4.svg';
+            pv.querySelector('.pv-fav').src = a.favicon || a.logo || '/static/n8logos/hblink4.svg';
             pv.querySelector('.pv-tab-title').textContent = form.elements['page_title'].value || a.dashboard_title || 'DMR Die N8schicht';
         }
 
@@ -4144,7 +4146,7 @@
             return `<div class="set-row is-wide img-row">
                 <label>${escapeHtml(f.label)}</label>
                 <div class="img-pick">
-                    <span class="img-thumb ${kind}"><img src="${escapeHtml(v || '/static/n8schicht-icon.svg')}" alt=""></span>
+                    <span class="img-thumb ${kind}"><img src="${escapeHtml(v || '/static/n8logos/hblink4.svg')}" alt=""></span>
                     <div class="img-actions">
                         <input type="hidden" name="${f.key}" value="${escapeHtml(v)}">
                         <label class="btn-s btn-primary file-btn">⬆️ Upload image
@@ -4153,7 +4155,7 @@
                         <button type="button" class="btn-s" onclick="removeBranding('${kind}')" ${v ? '' : 'disabled'}>${kind.startsWith('aprs.') ? '↺ Default' : '↺ N8 logo'}</button>
                         <small class="muted">${escapeHtml(f.help || '')} · PNG, JPEG, WebP, GIF, SVG${kind === 'favicon' ? ', ICO' : ''} · max. 1 MB</small>
                         <input class="img-url" data-skip="1" placeholder="…or address of an image (https://… or /static/…)" value="${escapeHtml(v.startsWith('/branding/') ? '' : v)}"
-                               onchange="const h=this.closest('.img-pick').querySelector('input[type=hidden]'); h.value=this.value.trim(); this.closest('.img-pick').querySelector('img').src = h.value || '/static/n8schicht-icon.svg'; h.dispatchEvent(new Event('input', {bubbles:true}))">
+                               onchange="const h=this.closest('.img-pick').querySelector('input[type=hidden]'); h.value=this.value.trim(); this.closest('.img-pick').querySelector('img').src = h.value || '/static/n8logos/hblink4.svg'; h.dispatchEvent(new Event('input', {bubbles:true}))">
                     </div>
                 </div>
             </div>`;
@@ -7536,7 +7538,7 @@ PROTO_VER: ${fd ? 5 : 1}`;
             const d = cf.data, el = document.getElementById('cfBody');
             if (!d || !el) return;
             const names = Object.assign({}, state.tgNames || {}, d.tg_names || {});
-            const logo = d.logo || '/static/n8schicht-icon.svg';
+            const logo = d.logo || '/static/n8logos/hblink4.svg';
             const pw = d.password;
             const pwShown = pw != null && pw !== '';
             const pwOrAsk = pwShown ? pw : '(ask the sysop)';

@@ -1,3 +1,7 @@
+<!-- n8logo -->
+<p align="center"><img src="../images/n8logos/hblink4-logo.png" alt="HBlink4 DMR" width="340"></p>
+<!-- /n8logo -->
+
 # Versionen und Updates
 
 Seit dem **21.11.2026** hat HBlink4-FreeRadioID eine Versionsnummer. Die erste ist **1.0.0**.
@@ -56,3 +60,10 @@ Für alle, die am Repository arbeiten:
 5. Läuft die Action nicht an (z. B. weil Actions im Repository abgeschaltet sind): auf GitHub unter **Actions → Release → Run workflow** von Hand starten, oder unter *Settings → Actions → General* Actions erlauben und bei *Workflow permissions* „Read and write permissions“ wählen.
 
 `python3 scripts/release.py --check` prüft, ob `VERSION` und der neueste Eintrag in CHANGELOG.md zusammenpassen.
+
+<!-- n8family -->
+---
+<p align="center"><sub>Teil der <b>N8schicht</b>-Familie</sub><br>
+<a href="https://github.com/dhartmann1979/adn-frn-server"><img src="../images/n8logos/frn-mini.svg" width="34" alt="ADN-FRN-Server" title="ADN-FRN-Server"></a> <a href="https://github.com/dhartmann1979/HBlink4-FreeRadioID"><img src="../images/n8logos/hblink4-mini.svg" width="34" alt="HBlink4 DMR" title="HBlink4 DMR"></a> <a href="https://github.com/dhartmann1979/N8Crosslink"><img src="../images/n8logos/crosslink-mini.svg" width="34" alt="N8 Crosslink" title="N8 Crosslink"></a> <a href="https://github.com/dhartmann1979/N8-HotSpot"><img src="../images/n8logos/hotspot-mini.svg" width="34" alt="N8 Hotspot" title="N8 Hotspot"></a> <a href="https://github.com/dhartmann1979/N8-Client"><img src="../images/n8logos/client-mini.svg" width="34" alt="N8 Client" title="N8 Client"></a>
+</p>
+<!-- /n8family -->

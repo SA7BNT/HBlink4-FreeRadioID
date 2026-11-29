@@ -4,9 +4,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
     <title>APRS map</title>
-    <link rel="icon" id="favicon" type="image/svg+xml" href="/static/n8schicht-aprs-icon.svg">
-    <link rel="alternate icon" type="image/png" href="/static/n8schicht-aprs-icon-192.png">
-    <link rel="apple-touch-icon" href="/static/n8schicht-aprs-icon-192.png">
+    <link rel="icon" id="favicon" type="image/svg+xml" href="/static/n8logos/aprs-mini.svg">
+    <link rel="icon" type="image/png" sizes="32x32" href="/static/n8logos/icons/aprs/favicon-32.png">
+    <link rel="icon" type="image/png" sizes="16x16" href="/static/n8logos/icons/aprs/favicon-16.png">
+    <link rel="apple-touch-icon" sizes="180x180" href="/static/n8logos/icons/aprs/apple-touch-icon.png">
+    <link rel="manifest" href="/static/n8logos/icons/aprs/site.webmanifest">
     <meta name="theme-color" content="#070b17">
     <link rel="stylesheet" href="/static/vendor/leaflet/leaflet.css">
     <script src="/static/vendor/leaflet/leaflet.js"></script>
@@ -238,7 +240,7 @@
 
 <header class="glass">
     <a class="brand" id="brand" href="/aprs">
-        <img class="logo" id="logo" src="/static/n8schicht-aprs-logo.svg" alt="">
+        <img class="logo" id="logo" src="/static/n8logos/aprs.svg" alt="">
         <div style="min-width:0"><h1 id="title">APRS</h1><div class="sub" id="subtitle">APRS map</div></div>
     </a>
     <nav class="menu">
@@ -286,7 +288,7 @@
 </aside>
 
 <div id="gate"><div class="card glass">
-    <img src="/static/n8schicht-aprs-logo.svg" alt="" style="width:64px;height:64px;margin:0 auto" id="gateLogo">
+    <img src="/static/n8logos/aprs.svg" alt="" style="width:64px;height:64px;margin:0 auto" id="gateLogo">
     <h2 style="font-size:19px">🔐 Please log in</h2>
     <p style="color:var(--text-dim);font-size:13.5px">The APRS map of this server is only visible to logged-in users.</p>
     <a class="btn primary" id="gateLink" href="/" style="padding:10px 14px;font-size:14px">Log in on the dashboard</a>
@@ -600,9 +602,9 @@ async function start() {
     try { N8Theme.apply(c.theme || {}); } catch (e) { }
     document.documentElement.style.setProperty('--logo-size', `${Math.max(24, Math.min(96, Number(c.logo_size || 44)))}px`);
     document.documentElement.style.setProperty('--logo-radius', `${Math.max(0, Math.min(50, Number(c.logo_radius || 0)))}%`);
-    const logo = c.site.logo || '/static/n8schicht-aprs-logo.svg';
+    const logo = c.site.logo || '/static/n8logos/aprs.svg';
     document.getElementById('logo').src = logo; document.getElementById('gateLogo').src = logo;
-    document.getElementById('favicon').href = c.site.logo || '/static/n8schicht-aprs-icon.svg';
+    document.getElementById('favicon').href = c.site.logo || '/static/n8logos/aprs-mini.svg';
     document.getElementById('title').textContent = c.site.title;
     document.getElementById('subtitle').textContent = c.site.subtitle;
     document.title = `${c.site.title} · APRS`;

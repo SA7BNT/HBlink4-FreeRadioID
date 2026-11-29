@@ -4,6 +4,26 @@ Alle Versionen von **HBlink4-FreeRadioID** (DMR Die N8schicht), die neueste oben
 Die Nummern folgen [Semantic Versioning](https://semver.org/lang/de/): `MAJOR.MINOR.PATCH`.
 Wie Versionen entstehen, steht in [docs/de/versionen.md](docs/de/versionen.md).
 
+## [1.21.0] – 2026-11-29
+
+### 🌙 Das N8schicht-Logo-Set in Dashboard, APRS-Karte, Handbüchern, Doku und Anleitungen
+
+**Anwendung**
+- Ohne eigenes Logo zeigt die Kopfzeile das **HBlink4-Icon aus dem N8schicht-Logo-Set** (vorher das allgemeine N8schicht-Icon); auch
+  `/branding/logo`, die Vorschau unter *Darstellung* und **↺ N8 logo** nehmen es. Die **APRS-Karte** zeigt das APRS-Icon des Sets.
+- **Vollständiges Site-Icon-Set**: Favicon 16/32 und `/favicon.ico` (16/32/48) aus dem **Mini-Badge**, Apple-Touch-Icon 180, App-Icons
+  192/512 und `site.webmanifest` aus dem vollen Icon – für Dashboard (`dashboard/static/n8logos/icons/hblink4/`) und APRS-Karte
+  (`…/icons/aprs/`). Das Favicon ohne eigenes Bild ist jetzt das Mini-Badge statt des großen Logos. Eigene Bilder unter *Darstellung* gehen weiter vor.
+- Neue Route `GET /favicon.ico`.
+
+**Handbücher, Doku und Anleitungen**
+- Jede Seite unter `docs/de/` beginnt mit dem **breiten Logo** (HBlink4 DMR, bei `aprs.md` N8 APRS), jede Anleitung in allen neun
+  Sprachen ebenso; unten die Leiste **„Teil der N8schicht-Familie“** mit den verlinkten Mini-Badges aller Projekte (auch unter `readme.md`).
+- Werkzeug **`tools/n8logos/brand.py`** (gleich in allen N8schicht-Projekten): `icons` erzeugt das Site-Icon-Set, `docs` setzt Logo und
+  Familienleiste wiederholbar zwischen `<!-- n8logo -->` und `<!-- n8family -->`. Bilder unter `docs/images/n8logos/`.
+- Doku *Adminbereich → Darstellung* mit dem neuen Bild `n8-app-icons.png`; neue Screenshots Dashboard (Desktop und Handy).
+- Test `tests/test_brand.py`.
+
 ## [1.20.0] – 2026-11-29
 
 ### 🔗 Die N8-Systeme über Kreuz in der Link-Liste · ⚡ Updates starten nur geänderte Dienste neu · 🌙 N8schicht-Logo-Set

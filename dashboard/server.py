@@ -2459,6 +2459,13 @@ def _sniff_branding(data: bytes) -> Optional[str]:
     return None
 
 
+@app.get("/favicon.ico")
+async def favicon_ico():
+    """Browsers ask for it by themselves – the site-icon set from the N8schicht logo set (16/32/48 from the mini badge)."""
+    return FileResponse(Path(__file__).parent / "static" / "n8logos" / "icons" / "hblink4" / "favicon.ico",
+                        media_type="image/x-icon", headers={"Cache-Control": "public, max-age=86400"})
+
+
 @app.get("/branding/{kind}")
 async def get_branding(kind: str):
     if kind not in _BRANDING_KINDS:
@@ -2466,7 +2473,7 @@ async def get_branding(kind: str):
     _branding_db()
     rows = state.auth._q("SELECT mime, data FROM branding WHERE kind = ?", (kind,))
     if not rows:
-        return FileResponse(Path(__file__).parent / "static" / "n8schicht-icon.svg", media_type="image/svg+xml")
+        return FileResponse(Path(__file__).parent / "static" / "n8logos" / "hblink4.svg", media_type="image/svg+xml")
     return Response(bytes(rows[0]["data"]), media_type=rows[0]["mime"], headers={
         "Cache-Control": "public, max-age=86400",
         "Content-Security-Policy": "default-src 'none'; style-src 'unsafe-inline'; img-src data:"})

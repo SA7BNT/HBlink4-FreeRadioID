@@ -1,3 +1,7 @@
+<!-- n8logo -->
+<p align="center"><img src="../images/n8logos/hblink4-logo.png" alt="HBlink4 DMR" width="340"></p>
+<!-- /n8logo -->
+
 # ⚙️ Adminbereich
 
 [← Übersicht](../../readme.md) · [Installation](installation.md) · [Dashboard](dashboard.md) · **Adminbereich** · [APRS](aprs.md) · [Anleitungen](anleitungen.md) · [Konfiguration](konfiguration.md) · [FreeRadioID](freeradioid.md) · [Betrieb & Fehlersuche](betrieb.md)
@@ -164,7 +168,7 @@ Rechts zeigt eine **Vorschau** Browser-Tab und Kopfzeile. Gleichzeitig ändert s
 |---|---|
 | 🏷️ **Titles** | **Title** (groß neben dem Logo), **Subtitle** (Zeile darunter), **Description** (im Tab *Configuration*), **Browser tab title** (leer = Title) |
 | 🎨 **Colours** | **Farbprofil** per Klick: 🌙 N8 Night (Vorgabe), 🌊 Ocean, 🌌 Aurora, 🔥 Ember, 🔮 Violet, ⚫ Graphite und ☀️ **Daylight** (hell). Danach **jede Farbe einzeln**: *Accent* (Knöpfe, Zahlen, aktive Tabs), *Accent 2* (Verlauf von Knöpfen und Titel), *Background*, die drei Leuchtfarben *Glow top left / top right / bottom*, *Text* und *Card tint*. „from profile“ = Farbe kommt aus dem Profil, **↺** setzt sie zurück. Regler: **Background glow** (0 = flach), **Card brightness**, **Roundness** (Ecken, 0–28 px) und **Glass blur** (aus = schneller auf alten Handys). Unter den Reglern prüft eine **Lesbarkeitsanzeige** den Kontrast von Text zu Hintergrund und warnt unter 4,5 : 1. |
-| 🖼️ **Logo & browser icon** | **⬆️ Upload image**: PNG, JPEG, WebP, GIF oder SVG, höchstens 1 MB; das Favicon auch als ICO. Alternativ die Adresse eines Bildes. **↺ N8 logo** stellt das N8schicht-Logo wieder her. Dazu **Logo size** (24–96 px) und **Logo corners** (0 = wie gezeichnet, 50 = rund). |
+| 🖼️ **Logo & browser icon** | **⬆️ Upload image**: PNG, JPEG, WebP, GIF oder SVG, höchstens 1 MB; das Favicon auch als ICO. Alternativ die Adresse eines Bildes. **↺ N8 logo** stellt das Standard-Logo wieder her – seit 1.21 das **HBlink4-Icon aus dem N8schicht-Logo-Set**. Dazu **Logo size** (24–96 px) und **Logo corners** (0 = wie gezeichnet, 50 = rund). |
 
 <p align="center">
   <img src="../images/admin-appearance-logo.png" alt="Logo hochladen" width="60%">
@@ -204,6 +208,12 @@ Zahlen, Anzeigen und Code stehen immer in **JetBrains Mono** (CSS-Variable `--n8
 (`fonts/` neben `n8-theme.js`, SIL Open Font License 1.1) – es gibt keine Anfrage an Google Fonts oder andere fremde Server.
 Gleich in allen N8-Systemen.
 
+
+**Site-Icons aus dem Logo-Set (seit 1.21).** Ohne eigenes Bild kommen Logo, Favicon und App-Icons aus dem N8schicht-Logo-Set:
+`/favicon.ico` (16/32/48) und die Favicons 16/32 aus dem **Mini-Badge** (im Browser-Tab lesbar), Apple-Touch 180, App-Icons 192/512
+und `site.webmanifest` aus dem vollen Icon – unter `dashboard/static/n8logos/icons/hblink4/`, für die APRS-Karte unter `…/icons/aprs/`.
+
+<p align="center"><img src="../images/n8-app-icons.png" alt="Site-Icons aus dem N8schicht-Logo-Set" width="90%"></p>
 
 **↺ N8 standard** stellt Farben und Logo-Größe auf das N8-Design zurück. Hochgeladene Bilder liegen in der Datenbank und sind unter `/branding/logo` und `/branding/favicon` erreichbar. SVG-Dateien mit Skripten oder externen Links werden abgelehnt.
 
@@ -426,3 +436,10 @@ Einstellungen unter **Settings → ⬆️ Updates**: an/aus, Repository (`owner/
 ---
 
 Weiter: [🧭 Anleitungen](anleitungen.md)
+
+<!-- n8family -->
+---
+<p align="center"><sub>Teil der <b>N8schicht</b>-Familie</sub><br>
+<a href="https://github.com/dhartmann1979/adn-frn-server"><img src="../images/n8logos/frn-mini.svg" width="34" alt="ADN-FRN-Server" title="ADN-FRN-Server"></a> <a href="https://github.com/dhartmann1979/HBlink4-FreeRadioID"><img src="../images/n8logos/hblink4-mini.svg" width="34" alt="HBlink4 DMR" title="HBlink4 DMR"></a> <a href="https://github.com/dhartmann1979/N8Crosslink"><img src="../images/n8logos/crosslink-mini.svg" width="34" alt="N8 Crosslink" title="N8 Crosslink"></a> <a href="https://github.com/dhartmann1979/N8-HotSpot"><img src="../images/n8logos/hotspot-mini.svg" width="34" alt="N8 Hotspot" title="N8 Hotspot"></a> <a href="https://github.com/dhartmann1979/N8-Client"><img src="../images/n8logos/client-mini.svg" width="34" alt="N8 Client" title="N8 Client"></a>
+</p>
+<!-- /n8family -->
