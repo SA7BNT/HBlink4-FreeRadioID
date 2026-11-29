@@ -8,8 +8,8 @@ from dashboard import n8feed
 KEY = "p" * 32
 
 
-def request(key=KEY, path=n8feed.PATH, ts=None):
-    return n8feed.seal({"path": path, "ts": ts or time.time(), "id": secrets.token_hex(8), "data": {}}, key)
+def request(key=KEY, path=n8feed.PATH, ts=None, data=None):
+    return n8feed.seal({"path": path, "ts": ts or time.time(), "id": secrets.token_hex(8), "data": data or {}}, key)
 
 
 class TestFeed(unittest.TestCase):
@@ -28,6 +28,24 @@ class TestFeed(unittest.TestCase):
 
     def post(self, body):
         return self.client.post(n8feed.PATH, content=body, headers={"Content-Type": n8feed.CTYPE})
+
+    def test_network_links_across(self):
+        """🔗 The portal sends the links of the N8 network along – they show up in the link list with the N8schicht logo."""
+        self.server.dashboard_config["portal_feed"] = {"enabled": True, "key": KEY}
+        links = {"links": [{"system": "frn", "title": "Auf der NachtSchicht", "url": "https://www.example.org"},
+                           {"system": "crosslink", "title": "N8 Crosslink", "url": "https://x.example.org"},
+                           {"system": "hotspot", "title": "Hotspot", "url": "http://192.168.1.5", "local": True},
+                           {"system": "evil", "url": "https://evil.example"}, {"system": "frn", "url": "javascript:alert(1)"}]}
+        # a request with a wrong key changes nothing
+        self.assertEqual(self.post(request("x" * 32, data=links)).status_code, 403)
+        self.assertEqual(self.post(request(data=links)).status_code, 200)
+        items = self.client.get("/api/config").json()["links"]["items"]
+        net = [i for i in items if i.get("auto") == "n8net"]
+        self.assertEqual([i["system"] for i in net], ["frn", "crosslink"])          # the test client is not in the LAN: no hotspot
+        self.assertEqual(net[0]["logo"], "/static/n8logos/frn-mini.svg")
+        self.assertEqual(net[0]["url"], "https://www.example.org/")
+        self.assertEqual(self.client.get("/static/n8logos/frn.svg").status_code, 200)
+        self.server._netlinks.path.unlink()
 
     def test_off_by_default_and_wrong_key(self):
         self.server.dashboard_config["portal_feed"] = {"enabled": False, "key": KEY}

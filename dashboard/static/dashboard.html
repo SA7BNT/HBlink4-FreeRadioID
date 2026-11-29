@@ -4245,7 +4245,10 @@
             const items = (L.enabled && Array.isArray(L.items)) ? L.items.filter(i => i && i.label && i.url) : [];
             const btn = document.getElementById('linksMenu'), bar = document.getElementById('linksBar');
             // site icon of the linked page (cached on the server); the emoji stays as fallback
-            const ic = i => i.icon_key
+            const ic = i => i.logo    // 🔗 a system of the N8 network: its N8schicht logo
+                ? `<span class="li-ic"><img class="li-fav" src="${escapeHtml(i.logo)}" alt="" loading="lazy"
+                       onerror="this.replaceWith(document.createTextNode(this.dataset.fb))" data-fb="${escapeHtml(i.icon || '🔗')}"></span>`
+                : i.icon_key
                 ? `<span class="li-ic"><img class="li-fav" src="/api/link-icon/${encodeURIComponent(i.icon_key)}" alt="" loading="lazy"
                        onerror="this.replaceWith(document.createTextNode(this.dataset.fb))" data-fb="${escapeHtml(i.icon || '🔗')}"></span>`
                 : `<span class="li-ic">${escapeHtml(i.icon || '🔗')}</span>`;

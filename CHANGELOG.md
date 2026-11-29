@@ -4,6 +4,39 @@ Alle Versionen von **HBlink4-FreeRadioID** (DMR Die N8schicht), die neueste oben
 Die Nummern folgen [Semantic Versioning](https://semver.org/lang/de/): `MAJOR.MINOR.PATCH`.
 Wie Versionen entstehen, steht in [docs/de/versionen.md](docs/de/versionen.md).
 
+## [1.20.0] – 2026-11-29
+
+### 🔗 Die N8-Systeme über Kreuz in der Link-Liste · ⚡ Updates starten nur geänderte Dienste neu · 🌙 N8schicht-Logo-Set
+
+**🔗 Link-Liste über Kreuz (wie Master & Backup)**
+- Zeigt die Portal-Seite eines adn-frn-server (ab 2.39.0) dieses Dashboard als Widget, schickt sie bei jedem Abruf die **Links des
+  N8-Netzes** mit: das Portal selbst (bei Master & Backup beide) und alle anderen Systeme mit Widget (N8 Crosslink, N8 Hotspot, N8 Gateway).
+- Sie stehen **oben in der Link-Liste**, jeweils mit dem **Logo des Systems** (Mini-Badge aus dem N8schicht-Logo-Set) – ein Klick und man ist
+  im anderen System. Eigene Links folgen darunter, doppelte Adressen nur einmal.
+- Nur aus einer gültigen, mit dem Sync-Schlüssel verschlüsselten Anfrage; geprüft (bekannte Systeme, nur http/https, höchstens 8),
+  gespeichert in `<data>/n8net.json`, nach 24 h ohne Abruf wieder weg. Systeme nur im LAN (Hotspot, Gateway) sehen nur Besucher aus dem LAN.
+- `dashboard/n8feed.py` (in allen N8-Systemen gleich): `answer_request(…, on_data)`, `links_from()`, `NetLinks`.
+
+**⚡ Update: nur geänderte Dienste neu starten (N8 Admin-Kit, in allen N8schicht-Projekten gleich)**
+- `scripts/n8-admin.sh update` startet nicht mehr pauschal beide Dienste neu, sondern nur, was sich geändert hat:
+  - **hblink4** (DMR-Server) nur bei Änderungen an `hblink4/`, `run_hblink.py`, `requirements.txt`, `pyproject.toml` oder seiner Unit –
+    ändert ein Update nur das Dashboard, **bleiben alle Repeater, Hotspots und OpenBridges verbunden**;
+  - **hblink4-dash** bei Änderungen an `dashboard/`, `hblink4/`, `run_dashboard.py`, den Requirements oder `VERSION`;
+  - Doku, Tests, Skripte: kein Neustart. Ein Dienst, der nicht läuft (aber aktiviert ist), wird gestartet.
+- Grundlage: `git diff` alter → neuer Stand, Prüfsummen der systemd-Units (samt Drop-ins) und beobachteter Dateien vor und nach dem Update,
+  `n8_need_restart` für Nacharbeiten. Im Protokoll je Dienst der Grund. Beim Rollback startet genau das wieder neu, was neu gestartet wurde.
+- Neu: `n8-admin.sh restart-plan [ALT NEU]` zeigt vorab, welche Dienste ein Update neu starten würde (ändert nichts).
+- Dazu aus dem Kit: nach dem Vorspulen werden die Projektdaten (`n8-admin.conf`) der **neuen** Version gelesen.
+
+**🌙 N8schicht-Logo-Set**
+- `dashboard/static/n8logos/`: für jedes N8schicht-System Icon (512×512), breites Logo (1200×360), Symbol und Mini-Badge als SVG –
+  erzeugt mit `tools/n8logos/make.py` im adn-frn-server, gleich in allen Projekten.
+
+**Doku & Tests**
+- [`docs/de/adminbereich.md`](docs/de/adminbereich.md): Link-Liste über Kreuz, Neustart nur geänderter Dienste.
+- Test `test_portal_feed.py::test_network_links_across` (falscher Schlüssel ändert nichts, unbekannte Systeme und `javascript:` fallen weg,
+  LAN-Systeme nur im LAN, Logo erreichbar).
+
 ## [1.19.0] – 2026-11-27
 
 ### 📰 Live-Daten für die Portal-Seite des ADN FRN Servers

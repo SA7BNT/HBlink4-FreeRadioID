@@ -114,6 +114,20 @@ Status, Repeater & Hotspots, wer gerade spricht (TG, Zeitschlitz, Repeater), Dur
 - Geschickt wird nur, was die öffentliche Seite zeigt – **keine IP-Adressen, keine Ports, keine Konten**.
 - Aus = Schalter aus (Standard). Die Datei `dashboard/n8feed.py` ist in allen N8-Systemen gleich.
 
+#### 🔗 Die anderen N8-Systeme in der Link-Liste (seit 1.20.0)
+
+Wie Master und Backup beim FRN-Server stehen die verbundenen Systeme **über Kreuz oben in der Link-Liste** – mit dem Logo aus dem
+N8schicht-Logo-Set –, so dass man schnell hin und her schaltet: das **Portal** (adn-frn-server, bei Master & Backup beide) und alle
+anderen Systeme mit Widget auf diesem Portal (N8 Crosslink, N8 Hotspot …).
+
+- Nichts einzustellen: Das Portal schickt die Liste bei jedem Abruf mit (verschlüsselt, nur mit gültigem Sync-Schlüssel), das Dashboard
+  hält sie in `data/n8net.json`. Ruft das Portal 24 Stunden nicht mehr ab, verschwinden die Einträge wieder.
+- Systeme, die nur im lokalen Netz erreichbar sind (N8 Hotspot, N8 Gateway), sehen nur Besucher aus dem LAN.
+- Eigene Links (*Darstellung → 🔗 Links*) stehen darunter; doppelte Adressen erscheinen nur einmal.
+- Die Logos liegen unter `dashboard/static/n8logos/` (gleiches Set in allen N8schicht-Projekten).
+
+<p align="center"><img src="../images/links-n8-netz.png" alt="Link-Liste mit den N8-Systemen" width="60%"></p>
+
 ### 🛰️ DMR-Server (HBlink4)
 
 <p align="center"><img src="../images/admin-settings-dmr.png" alt="🛰️ DMR-Server im Baum-Menü" width="90%"></p>
@@ -389,7 +403,12 @@ Der Server fragt **zu jeder vollen Stunde** bei GitHub nach (bei einem eingestel
 Das Fenster zeigt, was neu ist, woher das Update kommt und wie neu gestartet wird. Seit **1.13.0** fragt es **nicht mehr nach dem Passwort** – eine Admin-Sitzung mit dem Sicherheits-Header gegen fremde Seiten genügt, wie in allen N8-Systemen. Danach siehst du drei Schritte: **Update wird geladen und eingespielt → Dienst startet neu → Weboberfläche wird geprüft**. Ist die neue Version da, lädt die Seite von selbst neu.
 
 - **Wer darf:** Standard ist **nur der Superadmin**. Einstellbar unter *Settings → ⬆️ Updates → Who may press “Update now”* (auch „alle Admins“ oder „niemand“).
-- **Wie:** Der Knopf legt nur den Auftrag an; installiert wird als root von `scripts/n8-admin.sh` (siehe [Betrieb → Update](betrieb.md#dienste-und-berechtigungen)) – Pakete, Rechte und sudo, Neustart beider Dienste.
+- **Wie:** Der Knopf legt nur den Auftrag an; installiert wird als root von `scripts/n8-admin.sh` (siehe [Betrieb → Update](betrieb.md#dienste-und-berechtigungen)) – Pakete, Rechte und sudo, Neustart **nur der Dienste, die sich geändert haben**.
+- **Nur geänderte Dienste starten neu (seit 1.20.0):** Ändert ein Update nur das Dashboard (`dashboard/`), startet nur `hblink4-dash` neu –
+  **der DMR-Server `hblink4` läuft weiter**, alle Repeater, Hotspots und OpenBridges bleiben verbunden. `hblink4` startet nur neu, wenn sich
+  `hblink4/`, `run_hblink.py`, `requirements.txt`/`pyproject.toml` oder seine systemd-Unit ändern. Reine Doku-Updates starten gar nichts neu.
+  Im Update-Protokoll steht je Dienst „Neustart – Programm geändert: …“ oder „unverändert – läuft weiter“. Vorab ansehen:
+  `sudo /opt/hblink4/scripts/n8-admin.sh restart-plan` (vergleicht mit dem neuesten Stand auf GitHub, ändert nichts).
 - **Automatisch zurück (Rollback):** Antwortet das Dashboard 90 Sekunden nach dem Neustart nicht, setzt `n8-admin.sh` auf den alten Commit zurück und startet erneut. Das Ergebnis steht unter *Letztes Update* („erfolgreich“ oder „zurückgenommen“), das Protokoll unter *System → ⬆️ Update → 📜 Update-Protokoll*.
 - **Neue Python-Pakete:** installiert der Helfer mit.
 

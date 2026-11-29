@@ -2564,7 +2564,7 @@ async def get_avatar(dmr_id: int):
 
 # REST API endpoints
 @app.get("/api/config")
-async def get_config():
+async def get_config(request: Request):
     """Public part of the dashboard configuration (no secrets)."""
     cfg = {k: dashboard_config[k] for k in _PUBLIC_CONFIG_KEYS if k in dashboard_config}
     frid = dashboard_config.get("freeradioid") or {}
@@ -2582,6 +2582,12 @@ async def get_config():
         links["items"] = [{**i, "icon_key": _siteicons.key_for(i["url"]) if i.get("site_icon", True) else None}
                           for i in links["items"] if isinstance(i, dict)]
         cfg["links"] = links
+    # 🔗 the other systems of the N8 network on top (portal of the adn-frn-server, Crosslink, Hotspot …) – like Master & Backup
+    net = _netlinks.items(_n8feed.is_local(_client_ip(request)))
+    if net:
+        have = {n["url"].rstrip("/") for n in net}
+        rest = [i for i in (links.get("items") or []) if isinstance(i, dict) and str(i.get("url", "")).rstrip("/") not in have]
+        cfg["links"] = {**links, "enabled": True, "items": net + rest}
     return cfg
 
 
@@ -2892,6 +2898,8 @@ def _connect_daprs(d: dict) -> Optional[dict]:
 
 # ---------------------------------------------------------------- 📰 portal feed for the adn-frn-server (dashboard/n8feed.py)
 _feed_replay = _n8feed.Replay()
+# 🔗 links of the N8 network: the portal sends them with every request – shown across in the link list (with the N8schicht logos)
+_netlinks = _n8feed.NetLinks(state._data_dir / "n8net.json")
 
 
 def _feed_summary() -> dict:
@@ -2926,7 +2934,7 @@ async def n8_portal_feed(request: Request):
     key = str(pf.get("key") or "") if pf.get("enabled") else ""
     raw = await request.body()
     try:
-        blob = await asyncio.to_thread(_n8feed.answer_request, raw, key, _feed_replay, _feed_summary)
+        blob = await asyncio.to_thread(_n8feed.answer_request, raw, key, _feed_replay, _feed_summary, _netlinks.store)
     except _n8feed.FeedError as e:
         await asyncio.sleep(1.0)                   # slows down guessing
         return JSONResponse({"error": str(e)}, status_code=403 if key else 404)
