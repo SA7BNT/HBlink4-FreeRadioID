@@ -377,7 +377,8 @@ function initMap() {
     L.tileLayer(c.tiles, { maxZoom, maxNativeZoom: nativeZoom, subdomains: 'abc', crossOrigin: true,
         referrerPolicy: 'strict-origin-when-cross-origin',
         attribution: c.attribution }).addTo(map);
-    map.attributionControl.setPrefix('<a href="https://leafletjs.com">Leaflet</a>');
+    // ⚖️ Impressum · Datenschutz (N8 Legal) – auf der Vollbild-Karte in der Zuordnungszeile, immer sichtbar
+    map.attributionControl.setPrefix('<a href="/impressum">Impressum</a> · <a href="/datenschutz">Datenschutz</a> | <a href="https://leafletjs.com">Leaflet</a>');
     const Locate = L.Control.extend({ options: { position: 'topright' }, onAdd() {
         const d = L.DomUtil.create('div', 'leaflet-bar');
         d.innerHTML = '<a href="#" class="ctl-btn" title="Show all stations">🧭</a>';

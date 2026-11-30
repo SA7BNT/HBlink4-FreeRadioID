@@ -50,6 +50,7 @@ Ein DMR-Server für Repeater, Hotspots und Apps wie Z3DMR (HomeBrew-Protokoll, z
 | 👥 **Benutzer & Rechte** | Superadmin, Admins und Benutzer. **IP-Adressen und Ports sehen nur Admins.** Dazu Sitzungen und ein Protokoll aller Änderungen. |
 | 📘 **FreeRadioID-ID-Listen** | Rufzeichen kommen standardmäßig aus der Liste von FreeRadioID.net (radioid.net plus FreeRadioID-IDs). |
 | 📡 **APRS & DAPRS** *(neu in 1.2.0)* | APRS-Server in Python (Ports 14580/10152), **Uplink & Downlink wählbar: APRS-IS, CB-APRS oder eigene Server**, **DAPRS**: GPS-Positionen von DMR-Funkgeräten (im Sprachruf und als Datenruf, NMEA/LRRP) werden APRS-Positionen, Repeater als Objekte. Live-**Karte** im N8-Design unter `/aprs`, als Dashboard-Tab und unter **bis zu drei eigenen Domains** mit Let's Encrypt. Standardmäßig aus, die Installation fragt es ab. |
+| ⚖️ **Impressum & Datenschutz** | `/impressum` und `/datenschutz`, in jeder Fußzeile verlinkt; im Adminpanel unter 🎨 Darstellung pflegbar (Vorlage oder eigener Text), Hinweisbalken solange nicht bestätigt – [Anleitung](docs/de/impressum-datenschutz.md) |
 | 🔒 **HTTPS** | Let's-Encrypt-Zertifikat, automatisch geholt und erneuert – auch für die APRS-Domains |
 | 🧩 **Update, Dienste & Berechtigungen** *(neu in 1.12.0)* | **Update now** mit Prüfung und automatischem Zurück, Dienste schlank aktivieren/deaktivieren/starten/stoppen/neu starten, Berechtigungsprüfer mit Korrektur und sudo-Einrichtung – derselbe Helfer `scripts/n8-admin.sh` wie in N8 Crosslink und ADN-FRN-Server ([mehr](docs/de/betrieb.md#dienste-und-berechtigungen)) |
 | 🧭 **Geführte Installation** | `scripts/setup.sh` fragt alles ab, richtet die Dienste ein und prüft am Ende das Ergebnis. |
@@ -128,6 +129,7 @@ Das Installationsskript führt durch alle Einstellungen. Jede Frage hat eine Vor
 | 🎙️ [Dashboard](docs/de/dashboard.md) | Tabs Live/Statistics/OpenBridge/Talkgroups/Configuration, ON AIR, Talkgroup-Statistik, Last Heard, Karten, Detailansicht, Login-Arten |
 | 🧭 [Anleitungen](docs/de/anleitungen.md) | Schritt für Schritt: Hotspot verbinden, Umzug mit dem Import, OpenBridge zu FreeDMR, Logo und Farben, Link-Menü, Ankündigung, Admins |
 | 📡 [APRS](docs/de/aprs.md) | APRS-Server, Uplink & Downlink (APRS-IS, CB-APRS, manuell), DAPRS, Karte, eigene Domains mit Let's Encrypt, Fehlersuche |
+| ⚖️ [Impressum & Datenschutz](docs/de/impressum-datenschutz.md) | Angaben des Betreibers pflegen, Vorlage der Datenschutzerklärung, Hinweisbalken |
 | ⚙️ [Adminbereich](docs/de/adminbereich.md) | Baum-Menü, Anmelden, Rollen, Benutzer, Einstellungen, Aussehen, Link-Menü, OpenBridge-Editor, Backup, Import, Sitzungen, Protokoll, System (Update ohne Passwort, Dienste, Berechtigungen & sudo, Keep-Alive, Abstürze) |
 | 💾 [Backup und Klonen](docs/de/backup.md) | Vollständige Sicherung, Download, Archivprüfung und Wiederherstellung auf einem anderen HBlink4-Server; [verschlüsselte AutoBackups](docs/de/autobackup.md) nach SFTP/Google Drive |
 | 🧾 [Konfiguration](docs/de/konfiguration.md) | Was in den Dateien steht und was in SQLite, alle Einstellungen im Überblick, Patterns |
@@ -156,6 +158,8 @@ sudo systemctl restart hblink4 hblink4-dash
 Lizenz wie das Original: GNU GPLv3, Copyright © 2016–2025 Cortney T. Buffington, N0MJS (siehe [Original-README](docs/upstream-readme.md#license)). Support für den Fork gibt es über die Issues dieses Repositorys; Fragen zum Original-HBlink4 bitte nicht an N0MJS.
 
 <p align="center"><img src="docs/images/n8schicht-logo.png" width="96" alt="DMR Die N8schicht"></p>
+
+⚖️ [Impressum](IMPRESSUM.md) · Datenschutz: siehe [Anleitung](docs/de/impressum-datenschutz.md)
 
 <!-- n8family -->
 ---

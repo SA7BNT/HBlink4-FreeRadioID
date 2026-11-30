@@ -3477,6 +3477,73 @@ async def admin_aprs_passcode(request: Request, call: str = ""):
     return {"call": call, "passcode": _aprs_passcode(call)}
 
 
+# ⚖️ 1.22: Impressum und Datenschutzerklärung (N8 Legal, gleich in allen N8-Systemen) – gepflegt unter 🎨 Darstellung
+from . import n8_legal as _n8legal  # noqa: E402
+
+
+def _legal_load():
+    state.auth._x("CREATE TABLE IF NOT EXISTS n8_kv (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+    rows = state.auth._q("SELECT value FROM n8_kv WHERE key = ?", ("n8.legal",))
+    return json.loads(rows[0]["value"]) if rows else None
+
+
+def _legal_save(d):
+    state.auth._x("CREATE TABLE IF NOT EXISTS n8_kv (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
+    state.auth._x("INSERT INTO n8_kv (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
+                  ("n8.legal", json.dumps(d, ensure_ascii=False)))
+
+
+LEGAL = _n8legal.N8Legal(_legal_load, _legal_save, system="HBlink4-FreeRadioID · DMR Die N8schicht",
+                         features={"accounts", "radio", "avatars", "aprs", "stats"})
+
+
+def _legal_page(kind: str) -> HTMLResponse:
+    title = str(dashboard_config.get("dashboard_title") or "DMR Die N8schicht")
+    return HTMLResponse(LEGAL.page(kind, css=["/static/n8-theme.css", "/static/n8-light.css", "/static/n8-kit.css"],
+                                   js=["/static/n8-theme.js"], title=title, icon="/static/n8schicht-icon.svg"),
+                        headers={"Cache-Control": "no-cache"})
+
+
+@app.get("/impressum", response_class=HTMLResponse)
+async def impressum_page():
+    return _legal_page("impressum")
+
+
+@app.get("/datenschutz", response_class=HTMLResponse)
+async def datenschutz_page():
+    return _legal_page("datenschutz")
+
+
+@app.get("/api/legal")
+async def legal_public():
+    return LEGAL.public()
+
+
+@app.get("/api/admin/legal")
+async def admin_legal_get(request: Request):
+    _require_admin(request)
+    return LEGAL.admin_get()
+
+
+@app.post("/api/admin/legal")
+async def admin_legal_set(request: Request, payload: dict = Body(...)):
+    actor = _require_admin(request)
+    try:
+        r = LEGAL.admin_set(payload.get("data") or {})
+    except _n8legal.LegalError as e:
+        raise _HTTPError(400, str(e))
+    state.auth.audit("legal_changed", actor["username"], "Impressum & Datenschutz gespeichert", _client_ip(request))
+    return r
+
+
+@app.post("/api/admin/legal/reset")
+async def admin_legal_reset(request: Request):
+    actor = _require_admin(request)
+    r = LEGAL.admin_reset()
+    state.auth.audit("legal_changed", actor["username"], "Impressum & Datenschutz auf Vorgaben zurückgesetzt", _client_ip(request))
+    return r
+
+
 @app.get("/dashboard", response_class=HTMLResponse)
 @app.get("/", response_class=HTMLResponse)
 async def dashboard(request: Request):

@@ -15,6 +15,7 @@
     <link rel="stylesheet" href="/static/n8-light.css" id="n8LightCss">
     <link rel="stylesheet" href="/static/n8-kit.css">
     <script src="/static/n8-kit.js"></script>
+    <script src="/static/n8-legal.js"></script>
     <script src="/static/i18n-dashboard.js"></script>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -2577,6 +2578,8 @@
 
         <!-- Update notice: only for logged-in admins, when GitHub has a newer version -->
         <div class="n8-upd" id="updateBanner" hidden></div>
+        <!-- ⚖️ N8 Legal: admins, as long as Impressum & Datenschutz are unconfirmed or incomplete -->
+        <div id="legalBanner" hidden></div>
 
         <!-- Announcement Banner (hidden by default, shown if announcement text exists) -->
         <div id="announcementBanner" class="announcement-banner" style="display: none;">
@@ -3139,6 +3142,14 @@
             connectWebSocket();
         }
 
+        // ⚖️ Impressum & Datenschutz: Hinweisbalken für Admins, solange nicht bestätigt oder unvollständig; „!“ im Admin-Menü
+        async function checkLegal() {
+            if (!isAdmin() || !window.N8Legal) return;
+            let d; try { d = await api('GET', '/api/admin/legal'); } catch (e) { return; }
+            state.legalWarn = !!(d.warnings || []).length;
+            N8Legal.banner(document.getElementById('legalBanner'), { req: api, onOpen: () => openAdmin('legal') });
+        }
+
         // Abstürze (N8 Kit): Hinweisfenster nach der Anmeldung, bis die Befunde als gelesen markiert sind; Zähler im Admin-Menü
         async function checkCrashes() {
             const d = await N8Kit.sys.crashPopup({ req: api, open: () => openAdmin('sys-crashes'), onAck: () => { state.crashNew = 0; } });
@@ -3146,7 +3157,8 @@
         }
 
         function renderUserArea() {
-            if (isAdmin() && !state.crashChecked) { state.crashChecked = true; setTimeout(() => checkCrashes(), 900); }
+            if (isAdmin() && !state.crashChecked) { state.crashChecked = true; setTimeout(() => checkCrashes(), 900); setTimeout(() => checkLegal(), 1300); }
+            if (!isAdmin()) { const lb = document.getElementById('legalBanner'); if (lb) lb.hidden = true; }
             if (!isAdmin()) state.crashChecked = false;
             if (isAdmin() && !state.updateChecked) { state.updateChecked = true; setTimeout(() => checkUpdate(), 400); }
             if (!isAdmin()) { state.updateChecked = false; const b = document.getElementById('updateBanner'); if (b) b.hidden = true; }
@@ -3226,7 +3238,8 @@
                     { id: 'aprs', label: '📡 APRS', children: APRS_VIEWS.map(([k, l]) => ({ id: 'aprs:' + k, label: l })) },
                     { id: 'import', label: '📥 Import' }] },
                 { id: 'zugang', label: G.zugang, items: [{ id: 'users', label: '👥 Benutzer' }, { id: 'sessions', label: '🔑 Sitzungen' }, { id: 'audit', label: '📜 Protokoll' }] },
-                { id: 'darstellung', label: G.darstellung, items: [{ id: 'appearance', label: '🎨 Appearance' }, { id: 'links', label: '🔗 Links' }] },
+                { id: 'darstellung', label: G.darstellung, items: [{ id: 'appearance', label: '🎨 Appearance' }, { id: 'links', label: '🔗 Links' },
+                    { id: 'legal', label: '⚖️ Impressum & Datenschutz', ...(state.legalWarn ? { badge: '!', badgeClass: 'warn' } : {}) }] },
                 { id: 'netz', label: G.netz, items: [{ id: 'ports', label: '🔌 Ports' }, { id: 'domains', label: '🔒 Domains & HTTPS' }] },
                 { id: 'system', label: G.system, items: [{ id: 'system', label: '🖥️ Server' }, ...N8Kit.nav.SYS_ITEMS.map(([id, label]) => ({ id, label, ...(id === 'sys-crashes' && state.crashNew ? { badge: String(state.crashNew), badgeClass: 'bad' } : {}) })),
                     { id: 'backup', label: '💾 Backup' }] },
@@ -3294,6 +3307,8 @@
             // 👥 Benutzer & 🔑 Sitzungen (Vorbild für alle N8-Systeme) und 🔌 Ports & 🔒 Domains (Vorbild N8 Crosslink): N8 Kit 1.4
             if (base === 'users' || base === 'sessions') { N8Kit.access.view(body, base, accessOpts()); return; }
             if (base === 'ports' || base === 'domains') { N8Kit.net.view(body, base, { req: api, toast: (m, bad) => toast(m, bad ? 'err' : 'ok') }); return; }
+            // ⚖️ Impressum & Datenschutz (N8 Legal) – gleich in allen N8-Systemen
+            if (base === 'legal') { N8Legal.view(body, { req: api, toast: (m, bad) => toast(m, bad ? 'err' : 'ok'), onChange: checkLegal }); return; }
             body.innerHTML = '<div class="muted">Loading…</div>';
             try {
                 const intro = ADMIN_INTRO[base] ? `<div class="tab-intro"><h3 class="set-panel-title">${ADMIN_INTRO[base][0]}</h3>

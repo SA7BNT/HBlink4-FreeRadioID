@@ -242,6 +242,10 @@ Sicherheit: Nur öffentliche Adressen werden abgefragt (keine privaten oder loka
 höchstens 256 KB, nur echte Bilddateien (PNG, ICO, GIF, JPEG, WebP, SVG); SVG mit Skripten oder externen Verweisen wird verworfen.
 Ausgeliefert wird mit strenger Content-Security-Policy und nur für Links, die wirklich eingetragen sind.
 
+## ⚖️ Impressum & Datenschutz
+
+Name, Anschrift und Kontakt des Betreibers sowie die Datenschutzerklärung (Vorlage oder eigener Text) – öffentlich unter `/impressum` und `/datenschutz`, in jeder Fußzeile verlinkt. Einzelheiten: [Impressum & Datenschutz](impressum-datenschutz.md).
+
 ## ↔️ OpenBridge
 
 <p align="center"><img src="../images/admin-openbridge.png" alt="OpenBridge-Editor" width="72%">
