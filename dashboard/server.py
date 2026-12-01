@@ -2934,6 +2934,23 @@ def _feed_summary() -> dict:
         + ([("OpenBridge", len(obp))] if state.openbridges else []), air, lh)
 
 
+def _feed_key() -> str:
+    pf = dashboard_config.get("portal_feed") or {}
+    return str(pf.get("key") or "") if pf.get("enabled") else ""
+
+
+# ⚡ 1.23: push – when something changes, this system sends the summary to the portal itself (at most once a second, else a
+# heartbeat every 5 min); the portal then asks only every 15 min. Target and pace come with every request of the portal.
+_feed_pusher = _n8feed.Pusher(_feed_key, _feed_summary, agent="HBlink4-FreeRadioID")
+
+
+def _feed_data(d: dict) -> None:
+    _netlinks.store(d)
+    _feed_pusher.note(d)
+    if _feed_pusher.target:
+        _feed_pusher.start()                       # the small push thread runs only once a portal asked
+
+
 @app.post(_n8feed.PATH)
 async def n8_portal_feed(request: Request):
     """📰 Live summary for the portal page of the adn-frn-server – encrypted with the sync key (Settings → Dashboard access)."""
@@ -2941,7 +2958,7 @@ async def n8_portal_feed(request: Request):
     key = str(pf.get("key") or "") if pf.get("enabled") else ""
     raw = await request.body()
     try:
-        blob = await asyncio.to_thread(_n8feed.answer_request, raw, key, _feed_replay, _feed_summary, _netlinks.store)
+        blob = await asyncio.to_thread(_n8feed.answer_request, raw, key, _feed_replay, _feed_summary, _feed_data)
     except _n8feed.FeedError as e:
         await asyncio.sleep(1.0)                   # slows down guessing
         return JSONResponse({"error": str(e)}, status_code=403 if key else 404)
@@ -3481,20 +3498,94 @@ async def admin_aprs_passcode(request: Request, call: str = ""):
 from . import n8_legal as _n8legal  # noqa: E402
 
 
-def _legal_load():
+def _kv_load(key):
     state.auth._x("CREATE TABLE IF NOT EXISTS n8_kv (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
-    rows = state.auth._q("SELECT value FROM n8_kv WHERE key = ?", ("n8.legal",))
+    rows = state.auth._q("SELECT value FROM n8_kv WHERE key = ?", (key,))
     return json.loads(rows[0]["value"]) if rows else None
 
 
-def _legal_save(d):
+def _kv_save(key, d):
     state.auth._x("CREATE TABLE IF NOT EXISTS n8_kv (key TEXT PRIMARY KEY, value TEXT NOT NULL)")
     state.auth._x("INSERT INTO n8_kv (key, value) VALUES (?, ?) ON CONFLICT(key) DO UPDATE SET value = excluded.value",
-                  ("n8.legal", json.dumps(d, ensure_ascii=False)))
+                  (key, json.dumps(d, ensure_ascii=False)))
 
 
+def _legal_load():
+    return _kv_load("n8.legal")
+
+
+def _legal_save(d):
+    _kv_save("n8.legal", d)
+
+
+# N8 Legal 1.1 (1.23): Angaben standardmäßig vom N8-Portal übernehmen (abschaltbar mit „Eigene Angaben“), Zustand in n8_kv
 LEGAL = _n8legal.N8Legal(_legal_load, _legal_save, system="HBlink4-FreeRadioID · DMR Die N8schicht",
-                         features={"accounts", "radio", "avatars", "aprs", "stats"})
+                         features={"accounts", "radio", "avatars", "aprs", "stats"},
+                         sync_load=lambda: _kv_load("n8.legal.sync"), sync_save=lambda d: _kv_save("n8.legal.sync", d))
+
+# 📰 N8 Ticker (1.23): Schlagzeilen des N8-Portals (gleiche Adresse wie die Quelle von Impressum & Datenschutz) über diesen Server
+from . import n8_ticker as _n8ticker  # noqa: E402
+TICKER = _n8ticker.N8Ticker(lambda: LEGAL.sync_state().get("url") or _n8legal.DEFAULT_SOURCE)
+
+
+@app.get("/api/n8/ticker")
+async def n8_ticker_get():
+    return JSONResponse(await asyncio.to_thread(TICKER.get), headers={"Cache-Control": "public, max-age=60"})
+
+
+@app.get("/api/legal/export")
+async def legal_export(request: Request):
+    """N8 Legal 1.1: Angaben für andere N8-Systeme – mit ETag; unverändert → 304 ohne Inhalt."""
+    exp = LEGAL.export()
+    tag = LEGAL.etag(exp)
+    hdr = {"ETag": tag, "Cache-Control": "no-cache"}
+    if tag in [x.strip() for x in (request.headers.get("if-none-match") or "").split(",")]:
+        return Response(status_code=304, headers=hdr)
+    return Response(json.dumps(exp, ensure_ascii=False), media_type="application/json", headers=hdr)
+
+
+@app.post("/api/admin/legal/source")
+async def admin_legal_source(request: Request, payload: dict = Body(...)):
+    actor = _require_admin(request)
+    try:
+        r = LEGAL.sync_set(payload.get("mode"), payload.get("url"))
+    except _n8legal.LegalError as e:
+        raise _HTTPError(400, str(e))
+    state.auth.audit("legal_changed", actor["username"], "Impressum & Datenschutz: " + (
+        "vom Portal übernehmen" if r["sync"]["mode"] == "portal" else "eigene Angaben") + f" ({r['sync']['url']})", _client_ip(request))
+    if r["sync"]["mode"] == "portal":
+        res = await asyncio.to_thread(LEGAL.sync)
+        r = dict(LEGAL.admin_get(), last=res)
+    return r
+
+
+@app.post("/api/admin/legal/sync")
+async def admin_legal_sync(request: Request):
+    _require_admin(request)
+    res = await asyncio.to_thread(LEGAL.sync)
+    return dict(LEGAL.admin_get(), last=res)
+
+
+async def _legal_sync_loop():
+    """Stündlich beim Portal nachsehen – bedingter Abruf, ohne Änderung wird nichts übertragen (304)."""
+    import random
+    await asyncio.sleep(90 + random.randint(0, 240))
+    while True:
+        try:
+            res = await asyncio.to_thread(LEGAL.sync)
+            if res.get("result") in ("updated", "kept_local"):
+                logger.info("Impressum & Datenschutz vom Portal: %s", res["result"])
+            elif res.get("result") == "error":
+                logger.warning("Impressum & Datenschutz: %s", res.get("error"))
+        except Exception as e:  # noqa: BLE001
+            logger.warning("Impressum & Datenschutz: Abgleich fehlgeschlagen: %s", e)
+        await asyncio.sleep(3600 + random.randint(0, 300))
+
+
+@app.on_event("startup")
+async def _start_legal_sync():
+    if "pytest" not in sys.modules:
+        asyncio.create_task(_legal_sync_loop())     # ⚖️ Impressum & Datenschutz vom Portal (stündlich)
 
 
 def _legal_page(kind: str) -> HTMLResponse:
