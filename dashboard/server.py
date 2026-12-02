@@ -1328,9 +1328,18 @@ def _set_session_cookie(request: Request, response: Response, token: str, max_ag
 async def auth_login(request: Request, body: dict = Body(...)):
     remember = bool(body.get("remember"))
     hours = float(_auth_cfg().get("remember_days", 30)) * 24 if remember else float(_auth_cfg().get("session_hours", 12))
-    token, user = await asyncio.to_thread(
-        state.auth.login, str(body.get("username") or ""), str(body.get("password") or ""),
-        _client_ip(request), request.headers.get("user-agent", ""), hours)
+    try:
+        token, user = await asyncio.to_thread(
+            state.auth.login, str(body.get("username") or ""), str(body.get("password") or ""),
+            _client_ip(request), request.headers.get("user-agent", ""), hours)
+    except AuthError:
+        # 🆘 1.24: Notzugang des N8-Portals (n8_emergency.py) – nur wenn die lokale Anmeldung scheitert
+        em_user = await asyncio.to_thread(EMERGENCY.login, str(body.get("username") or ""), str(body.get("password") or ""), _client_ip(request))
+        if not em_user:
+            raise
+        remember = False
+        hours = min(hours, 12.0)
+        token, user = await asyncio.to_thread(state.auth.session_for, em_user, _client_ip(request), request.headers.get("user-agent", ""), hours)
     logger.info(f"🔐 Login: {user['username']} ({user['role']}) from {_client_ip(request)}")
     response = JSONResponse({"user": user})
     _set_session_cookie(request, response, token, int(hours * 3600) if remember else None)
@@ -2934,6 +2943,15 @@ def _feed_summary() -> dict:
         + ([("OpenBridge", len(obp))] if state.openbridges else []), air, lh)
 
 
+def _feed_summary_with_emergency() -> dict:
+    """Summary + 🆘 answer about the emergency access (the portal takes it out – never shown in public)."""
+    s = _feed_summary()
+    rep = EMERGENCY.report()
+    if rep:
+        s["emergency"] = rep
+    return s
+
+
 def _feed_key() -> str:
     pf = dashboard_config.get("portal_feed") or {}
     return str(pf.get("key") or "") if pf.get("enabled") else ""
@@ -2941,11 +2959,12 @@ def _feed_key() -> str:
 
 # ⚡ 1.23: push – when something changes, this system sends the summary to the portal itself (at most once a second, else a
 # heartbeat every 5 min); the portal then asks only every 15 min. Target and pace come with every request of the portal.
-_feed_pusher = _n8feed.Pusher(_feed_key, _feed_summary, agent="HBlink4-FreeRadioID")
+_feed_pusher = _n8feed.Pusher(_feed_key, _feed_summary_with_emergency, agent="HBlink4-FreeRadioID")
 
 
 def _feed_data(d: dict) -> None:
     _netlinks.store(d)
+    EMERGENCY.from_feed(d)                         # 🆘 emergency access: only from a valid (decrypted, signed) request
     _feed_pusher.note(d)
     if _feed_pusher.target:
         _feed_pusher.start()                       # the small push thread runs only once a portal asked
@@ -2958,7 +2977,7 @@ async def n8_portal_feed(request: Request):
     key = str(pf.get("key") or "") if pf.get("enabled") else ""
     raw = await request.body()
     try:
-        blob = await asyncio.to_thread(_n8feed.answer_request, raw, key, _feed_replay, _feed_summary, _feed_data)
+        blob = await asyncio.to_thread(_n8feed.answer_request, raw, key, _feed_replay, _feed_summary_with_emergency, _feed_data)
     except _n8feed.FeedError as e:
         await asyncio.sleep(1.0)                   # slows down guessing
         return JSONResponse({"error": str(e)}, status_code=403 if key else 404)
@@ -3608,6 +3627,55 @@ async def datenschutz_page():
 @app.get("/api/legal")
 async def legal_public():
     return LEGAL.public()
+
+
+# ---------------------------------------------------------------- 🆘 N8 Notzugang 1.0 (1.24, gleich in allen N8-Systemen)
+# Admin-Zugang für den Notfall, festgelegt im N8-Portal und mit dem Portal-Feed verteilt (verschlüsselt und signiert mit dem
+# Sync-Schlüssel, nur der Hash). Beim ersten Gebrauch entsteht ein Admin-Konto mit seinem Namen; der Widerruf löscht es.
+from . import n8_emergency as _n8em  # noqa: E402
+
+
+def _em_ensure(name: str) -> bool:
+    rows = state.auth._q("SELECT id FROM users WHERE username = ?", (name,))
+    if rows:
+        state.auth._x("UPDATE users SET role = 'admin', disabled = 0 WHERE id = ? AND role <> 'superadmin'", (rows[0]["id"],))
+        state.auth._x("UPDATE users SET disabled = 0 WHERE id = ?", (rows[0]["id"],))
+        return False
+    from .auth import hash_password as _hp
+    import secrets as _secrets
+    state.auth._x("INSERT INTO users (username, password_hash, role, display_name, created_at) VALUES (?,?,?,?,?)",
+                  (name, _hp(_secrets.token_urlsafe(24)), "admin", "🆘 Notzugang", time.time()))
+    return True
+
+
+def _em_drop(name: str) -> None:
+    rows = state.auth._q("SELECT id FROM users WHERE username = ? AND from_config = 0", (name,))
+    if rows:
+        state.auth._x("DELETE FROM sessions WHERE user_id = ?", (rows[0]["id"],))
+        state.auth._x("DELETE FROM users WHERE id = ?", (rows[0]["id"],))
+
+
+EMERGENCY = _n8em.N8Emergency(lambda: _kv_load("n8.emergency"), lambda d: _kv_save("n8.emergency", d),
+                              system="HBlink4-FreeRadioID", ensure_user=_em_ensure, drop_user=_em_drop,
+                              log=lambda lv, t: state.auth.audit("emergency", "", t[:400], ""))
+
+
+from . import auth as _auth_mod  # noqa: E402
+_auth_mod.CONFIRM_HOOK = lambda name, pw, ip="": EMERGENCY.is_user(name) and EMERGENCY.confirm(name, pw, ip)
+
+
+@app.get("/api/admin/emergency")
+async def admin_emergency(request: Request):
+    _require_admin(request)
+    return EMERGENCY.status()
+
+
+@app.post("/api/admin/emergency")
+async def admin_emergency_set(request: Request, body: dict = Body(...)):
+    u = _require_admin(request)
+    out = await asyncio.to_thread(EMERGENCY.set_accept, bool(body.get("accept", True)))
+    state.auth.audit("emergency_accept" if out["accept"] else "emergency_refused", u["username"], "", _client_ip(request))
+    return out
 
 
 @app.get("/api/admin/legal")

@@ -77,6 +77,9 @@ CREATE TABLE IF NOT EXISTS audit (
 """
 
 
+CONFIRM_HOOK = None   # 🆘 1.24: set by server.py – n8_emergency.confirm(username, password, ip)
+
+
 class AuthError(Exception):
     """A request the caller may not make, or invalid input. Message is user-facing."""
 
@@ -257,12 +260,26 @@ class AuthStore:
         self.audit("login", row["username"], "", ip)
         return token, self.public_user(row)
 
+    def session_for(self, username: str, ip: str = "", user_agent: str = "", hours: float = 12) -> tuple:
+        """🆘 1.24: session for the account of the portal's emergency access (n8_emergency checked the password)."""
+        row = self._q("SELECT * FROM users WHERE username=? AND disabled=0", (username,))[0]
+        token = secrets.token_urlsafe(32)
+        now = time.time()
+        self._x("INSERT INTO sessions (token_hash, user_id, created_at, expires_at, last_seen, ip, user_agent) "
+                "VALUES (?,?,?,?,?,?,?)",
+                (_token_hash(token), row["id"], now, now + hours * 3600, now, ip, user_agent[:200]))
+        self._x("UPDATE users SET last_login=? WHERE id=?", (now, row["id"]))
+        self.audit("login", row["username"], "🆘 emergency access of the portal", ip)
+        return token, self.public_user(row)
+
     def confirm_password(self, user: Dict[str, Any], password: str, ip: str = "") -> None:
         """Re-check the logged-in user's password before a dangerous action (same throttle as login)."""
         key = f"{ip}|{str(user.get('username', '')).lower()}"
         if self._throttled(ip) or self._throttled(key):
             raise AuthError("Too many wrong passwords. Try again in 15 minutes.")
         rows = self._q("SELECT password_hash, disabled FROM users WHERE id=?", (user.get("id"),))
+        if rows and not rows[0]["disabled"] and CONFIRM_HOOK and CONFIRM_HOOK(str(user.get("username", "")), password or "", ip):
+            return                                     # 🆘 1.24: the account of the emergency access confirms with its password
         if not rows or rows[0]["disabled"] or not verify_password(password or "", rows[0]["password_hash"]):
             now = time.time()
             self._failures.setdefault(ip, []).append(now)

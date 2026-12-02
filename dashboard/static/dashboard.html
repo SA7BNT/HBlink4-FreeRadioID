@@ -16,6 +16,7 @@
     <link rel="stylesheet" href="/static/n8-kit.css">
     <script src="/static/n8-kit.js"></script>
     <script src="/static/n8-legal.js"></script>
+    <script src="/static/n8-emergency.js"></script>
     <script src="/static/i18n-dashboard.js"></script>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
@@ -3237,7 +3238,7 @@
                     { id: 'dmrset', label: '🛰️ DMR server', children: setChildren(true) }, { id: 'obp', label: '↔️ OpenBridge' },
                     { id: 'aprs', label: '📡 APRS', children: APRS_VIEWS.map(([k, l]) => ({ id: 'aprs:' + k, label: l })) },
                     { id: 'import', label: '📥 Import' }] },
-                { id: 'zugang', label: G.zugang, items: [{ id: 'users', label: '👥 Benutzer' }, { id: 'sessions', label: '🔑 Sitzungen' }, { id: 'audit', label: '📜 Protokoll' }] },
+                { id: 'zugang', label: G.zugang, items: [{ id: 'users', label: '👥 Benutzer' }, { id: 'sessions', label: '🔑 Sitzungen' }, { id: 'emergency', label: '🆘 Notzugang' }, { id: 'audit', label: '📜 Protokoll' }] },
                 { id: 'darstellung', label: G.darstellung, items: [{ id: 'appearance', label: '🎨 Appearance' }, { id: 'links', label: '🔗 Links' },
                     { id: 'legal', label: '⚖️ Impressum & Datenschutz', ...(state.legalWarn ? { badge: '!', badgeClass: 'warn' } : {}) }] },
                 { id: 'netz', label: G.netz, items: [{ id: 'ports', label: '🔌 Ports' }, { id: 'domains', label: '🔒 Domains & HTTPS' }] },
@@ -3308,6 +3309,7 @@
             if (base === 'users' || base === 'sessions') { N8Kit.access.view(body, base, accessOpts()); return; }
             if (base === 'ports' || base === 'domains') { N8Kit.net.view(body, base, { req: api, toast: (m, bad) => toast(m, bad ? 'err' : 'ok') }); return; }
             // ⚖️ Impressum & Datenschutz (N8 Legal) – gleich in allen N8-Systemen
+            if (base === 'emergency') { N8Emergency.view(body, { req: api, toast: (m, bad) => toast(m, bad ? 'err' : 'ok') }); return; }
             if (base === 'legal') { N8Legal.view(body, { req: api, toast: (m, bad) => toast(m, bad ? 'err' : 'ok'), onChange: checkLegal }); return; }
             body.innerHTML = '<div class="muted">Loading…</div>';
             try {
