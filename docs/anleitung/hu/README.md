@@ -21,6 +21,7 @@ A HBlink4-FreeRadioID egy DMR-szerver FreeRadioID-bejelentkezéssel, vezérlőpu
 7. [Saját domain HTTPS-sel](#7-saját-domain-https-sel)
 8. [Felhasználók hozzáadása](#8-felhasználók-hozzáadása)
 9. [Frissítés](#9-frissítés)
+10. [Kapcsolatok titkosítása](#10-kapcsolatok-titkosítása)
 
 ## 1. Telepítés
 
@@ -80,6 +81,12 @@ A **👥 Felhasználók és hozzáférés → Felhasználók** alatt ① tovább
 <p align="center"><img src="../img/hu/update.webp" alt="Frissítés" width="100%"></p>
 
 A **🖥️ Rendszer → ⬆️ Frissítés** alatt ① látja a telepített verziót, és hogy van-e újabb a GitHubon ②. A **⬆️ Frissítés telepítése most** letölti, majd ellenőrzi a webes felületet, és hiba esetén automatikusan visszaállítja az előző verziót. Ehhez nem kell jelszó.
+
+## 10. Kapcsolatok titkosítása
+
+<p align="center"><img src="../img/en/crypto.webp" alt="Kapcsolatok titkosítása" width="100%"></p>
+
+A **🌐 Hálózat, portok és domainek → 🔐 Titkosítás** ① alatt egy pillantással látod, mely kapcsolatok titkosítottak. A **Csak titkosított N8-kapcsolatok** kapcsoló ② alapból be van kapcsolva: az N8-portál és a többi N8-rendszer felé csak HTTPS-en, ellenőrzött tanúsítvánnyal megy a forgalom, a `http://` elutasítva. A lista ③ minden kapcsolatot irányával és jelzőfénnyel mutat; a portál-feed ezen felül a szinkronkulccsal végponttól végpontig titkosított. A HomeBrew, az OpenBridge és az APRS-IS változatlan marad, hogy a átjátszók és más hálózatok kapcsolatban maradjanak.
 
 ---
 

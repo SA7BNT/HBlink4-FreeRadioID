@@ -1,5 +1,5 @@
 /*
- * N8 Kit 1.7.0 – shared by the N8schicht web interfaces
+ * N8 Kit 1.8.0 – shared by the N8schicht web interfaces
  * (N8 Crosslink, HBlink4-FreeRadioID, adn-frn-server, N8-HotSpot).
  * The same file is in every repository; change it in one, copy it to the others.
  *
@@ -22,7 +22,7 @@
  *   N8Kit.nav.tree(el, groups, opts)           admin menu as a tree on the left (same structure in every N8 system)
  *   N8Kit.sys.view(el, name, opts)             the same System views everywhere: update, services, perms, keepalive, crashes
  *   N8Kit.access.view(el, name, opts)          Benutzer & Zugang: users, sessions, audit (look of HBlink4-FreeRadioID)
- *   N8Kit.net.view(el, name, opts)             Netz, Ports & Domains: ports, domains (look of N8 Crosslink)
+ *   N8Kit.net.view(el, name, opts)             Netz, Ports & Domains: ports, domains (look of N8 Crosslink), crypto (1.8.0: 🔐 Verschlüsselung)
  *   N8Kit.sys.crashPopup(opts)                 after the admin login: window with new crashes/hangs (until marked as read)
  *   N8Kit.ticker(opts)           📰 news ticker of the portal under the header (1.7.0), e.g. in N8 Crosslink:
  *                                N8Kit.ticker({ src: '/api/n8/ticker' }) – the server fetches the portal (n8_ticker.py) – opts: src, after (default
@@ -1065,6 +1065,30 @@
             };
             return load();
         }
+        // 🔐 1.8.0: N8Kit.net.view(el, 'crypto', { req }) – welche Verbindungen verschlüsselt sind (N8 Transport 1.0)
+        //   GET  /api/admin/crypto → { intro, options: [{ key, label, value, help }], summary: { ok, warn, bad, off },
+        //                              groups: [{ title, help, rows: [{ label, peer, dir: 'in'|'out'|'local', state: 'ok'|'warn'|'bad'|'off'|'info', how, why }] }] }
+        //   POST /api/admin/crypto/options { key: bool }
+        if (name === 'crypto') {
+            const ST = { ok: ['ok', '🟢', 'verschlüsselt'], warn: ['warn', '🟡', 'Hinweis'], bad: ['bad', '🔴', 'abgelehnt'], off: ['', '⚪', 'aus'], info: ['', 'ℹ️', 'Funkprotokoll'] };
+            const DIR = { in: '⬇ eingehend', out: '⬆ ausgehend', local: '↔ lokal' };
+            const load = async () => {
+                let d; try { d = await req('GET', '/api/admin/crypto'); } catch (e) { paint(card('🔐 Verschlüsselung', msg(e))); return; }
+                const sm = d.summary || {};
+                const badge = sm.bad ? `<span class="n8-badge bad">${sm.bad} ${esc(t('abgelehnt'))}</span>` : sm.warn ? `<span class="n8-badge warn">${sm.warn} ${esc(t(sm.warn === 1 ? 'Hinweis' : 'Hinweise'))}</span>` : `<span class="n8-badge ok">${esc(t('alles verschlüsselt'))}</span>`;
+                const row = r => { const s = ST[r.state] || ST.off; return `<tr><td style="width:40%"><b>${esc(t(r.label))}</b><div class="n8-dim"><span class="n8-badge">${esc(t(DIR[r.dir] || ''))}</span>${r.peer ? ' ' + esc(r.peer) : ''}</div></td>
+                    <td><span class="n8-badge ${s[0]}">${s[1]} ${esc(t(s[2]))}</span><div class="n8-dim">${esc(t(r.how || ''))}</div>${r.why ? `<div class="n8-dim">${r.state === 'bad' || r.state === 'warn' ? '⚠️ ' : ''}${esc(t(r.why))}</div>` : ''}</td></tr>`; };
+                const opts = d.options || [];
+                paint(`${card('🔐 Verschlüsselung', `<p class="n8-help">${esc(t(d.intro || ''))}</p>
+                    ${opts.length ? `<div class="n8-net-opts">${opts.map(x => `<label class="n8-sw"><input type="checkbox" data-opt="${esc(x.key)}" ${x.value ? 'checked' : ''}><i></i> ${esc(t(x.label))}</label>${x.help ? `<div class="n8-dim">${esc(t(x.help))}</div>` : ''}`).join('')}</div>` : ''}`, badge)}
+                    ${(d.groups || []).map(g => card(g.title, `${g.help ? `<p class="n8-help">${esc(t(g.help))}</p>` : ''}<table class="n8-tbl" style="table-layout:fixed;width:100%"><tbody>${g.rows.map(row).join('')}</tbody></table>`)).join('')}`);
+                el.querySelectorAll('[data-opt]').forEach(c => c.onchange = async () => {
+                    try { const r = await req('POST', '/api/admin/crypto/options', { [c.dataset.opt]: c.checked }); if (o.toast) o.toast(r.message || '', false); await load(); }
+                    catch (x) { c.checked = !c.checked; alert(x.message); }
+                });
+            };
+            return load();
+        }
         if (name === 'domains') {
             const load = async () => {
                 let d; try { d = await req('GET', '/api/admin/domains'); } catch (e) { paint(card('🔒 Domains & HTTPS', msg(e))); return; }
@@ -1198,6 +1222,8 @@
             'Alle Ports an einer Stelle. Eingehend: in Firewall und Router freigeben, wenn das von außen erreichbar sein soll. Ausgehend: die Gegenstelle muss erreichbar sein.':
                 'All ports in one place. Incoming: open in firewall and router if it should be reachable from outside. Outgoing: the other side must be reachable.',
             'Dienst neu starten': 'Restart service', 'Der Dienst startet neu – die Seite danach neu laden.': 'The service restarts – reload the page afterwards.',
+            // 🔐 1.8.0 Verschlüsselung
+            "🔐 Verschlüsselung": "🔐 Encryption", "verschlüsselt": "encrypted", "Hinweis": "Note", "Hinweise": "notes", "abgelehnt": "refused", "aus": "off", "Funkprotokoll": "radio protocol", "alles verschlüsselt": "all encrypted", "⬇ eingehend": "⬇ incoming", "⬆ ausgehend": "⬆ outgoing", "↔ lokal": "↔ local", "Welche Verbindungen dieses Servers verschlüsselt sind – auf einen Blick. 🟢 verschlüsselt · 🟡 Hinweis · 🔴 wird abgelehnt · ⚪ aus · ℹ️ Funkprotokoll ohne Verschlüsselung.": "Which connections of this server are encrypted – at a glance. 🟢 encrypted · 🟡 note · 🔴 refused · ⚪ off · ℹ️ radio protocol without encryption.", "Nur verschlüsselte N8-Verbindungen": "Encrypted N8 connections only", "Verbindungen zu anderen N8-Systemen nur über HTTPS mit geprüftem Zertifikat; http:// wird abgelehnt (außer zu diesem Rechner). Aus = Notbehelf für ein System ohne HTTPS.": "Connections to other N8 systems only over HTTPS with a checked certificate; http:// is refused (except to this machine). Off = emergency fallback for a system without HTTPS.", "🔗 Verbindungen zu anderen N8-Systemen": "🔗 Connections to other N8 systems", "Alle N8-Verbindungen laufen über HTTPS mit Zertifikatsprüfung. Der Portal-Feed ist zusätzlich Ende-zu-Ende mit dem Sync-Schlüssel verschlüsselt.": "All N8 connections run over HTTPS with certificate check. The portal feed is additionally end-to-end encrypted with the sync key.", "🛡️ Partner & Downloads": "🛡️ Partners & downloads", "Abrufe bei FreeRadioID, RadioID und GitHub – immer HTTPS mit Zertifikatsprüfung.": "Requests to FreeRadioID, RadioID and GitHub – always HTTPS with certificate check.", "🔌 Auf diesem Server & im Browser": "🔌 On this server & in the browser", "📡 Funkprotokolle": "📡 Radio protocols", "Hier gibt es keine Verschlüsselung – sie wird bewusst nicht verändert, damit Repeater, Hotspots und Fremdnetze verbunden bleiben. Nur Anmeldung und Signatur schützen.": "These have no encryption – deliberately left unchanged so repeaters, hotspots and other networks stay connected. Only login and signature protect them.", "📰 Portal-Feed (Abruf)": "📰 Portal feed (request)", "⚡ Portal-Feed (Push)": "⚡ Portal feed (push)", "⚖️ Impressum & Datenschutz": "⚖️ Imprint & privacy", "📰 News-Ticker": "📰 News ticker", "🔗 Links des N8-Netzes": "🔗 Links of the N8 network", "🛡️ FreeRadioID-Login (DMR-Server)": "🛡️ FreeRadioID login (DMR server)", "📋 ID-Liste": "📋 ID list", "⬆️ Update-Prüfung": "⬆️ Update check", "🔌 DMR-Server ↔ Dashboard": "🔌 DMR server ↔ dashboard", "🌐 Browser ↔ Dashboard und APRS-Karte": "🌐 Browser ↔ dashboard and APRS map", "🛰️ HomeBrew (Repeater, Hotspots)": "🛰️ HomeBrew (repeaters, hotspots)", "🌉 OpenBridge (FreeDMR, Funkerportal …)": "🌉 OpenBridge (FreeDMR, Funkerportal …)", "📡 APRS-IS (Uplink)": "📡 APRS-IS (uplink)", "HTTPS + Ende-zu-Ende (Sync-Schlüssel: scrypt, SHAKE-256, HMAC-SHA-256), Schutz vor Wiederholung": "HTTPS + end-to-end (sync key: scrypt, SHAKE-256, HMAC-SHA-256), replay protection", "HTTPS mit Zertifikatsprüfung + Ende-zu-Ende (Sync-Schlüssel)": "HTTPS with certificate check + end-to-end (sync key)", "HTTPS mit Zertifikatsprüfung, keine Weiterleitung auf http://": "HTTPS with certificate check, no redirect to http://", "kommen in der verschlüsselten Anfrage des Portals mit": "come along in the encrypted request of the portal", "HTTPS mit Zertifikatsprüfung, http:// wird abgelehnt": "HTTPS with certificate check, http:// is refused", "HTTPS mit Zertifikatsprüfung": "HTTPS with certificate check", "Unix-Socket oder TCP": "Unix socket or TCP", "HTTPS (Let's Encrypt) mit HSTS": "HTTPS (Let's Encrypt) with HSTS", "Anmeldung mit SHA-256-Challenge (FreeRadioID: persönliches Passwort)": "login with SHA-256 challenge (FreeRadioID: personal password)", "jedes Paket mit HMAC-SHA1 signiert (Passphrase)": "every packet signed with HMAC-SHA1 (passphrase)", "Anmeldung mit Passcode": "login with passcode", "Sprachdaten unverschlüsselt – so legt es das Protokoll fest": "voice data unencrypted – the protocol defines it so", "APRS ist öffentlich und unverschlüsselt – so legt es das Protokoll fest": "APRS is public and unencrypted – the protocol defines it so", "letzte Anfrage über HTTPS": "last request over HTTPS", "Unix-Socket – verlässt den Rechner nicht": "Unix socket – never leaves the machine", "dieser Rechner – verlässt ihn nicht": "this machine – never leaves it", "Portal-Feed ist aus (Einstellungen → Dashboard-Zugang)": "portal feed is off (Settings → Dashboard access)", "Portal-Feed ist aus": "portal feed is off", "wartet auf die erste Anfrage des Portals": "waits for the first request of the portal", "eigene Angaben – kein Abruf": "own details – no request", "FreeRadioID-Login ist aus": "FreeRadioID login is off", "noch keine Anfrage – nur über HTTPS angenommen": "no request yet – accepted over HTTPS only", "HTTPS ist aus – Domain unter 🔒 Domains & HTTPS eintragen (oder ein Reverse-Proxy macht HTTPS)": "HTTPS is off – enter a domain under 🔒 Domains & HTTPS (or a reverse proxy does HTTPS)", "http:// – wird abgelehnt, bis die Adresse auf https:// steht": "http:// – refused until the address is https://", "Anfrage ohne HTTPS abgelehnt – im Portal die Adresse mit https:// eintragen": "request without HTTPS refused – enter the address with https:// in the portal",
             '🔒 Domains & HTTPS': '🔒 Domains & HTTPS', 'Domain': 'Domain', 'Zertifikat': 'Certificate', 'kein Zertifikat': 'no certificate', 'Test-Zertifikat': 'test certificate',
             'gültig': 'valid', 'abgelaufen': 'expired', 'nur HTTP': 'HTTP only', 'bis': 'until', 'Erneuern': 'Renew', 'Zertifikat holen': 'Get certificate', 'Entfernen': 'Remove',
             'Noch keine Domain.': 'No domain yet.', 'DNS: kein Eintrag gefunden': 'DNS: no record found', '➕ Domain hinzufügen': '➕ Add domain', 'E-Mail für Let’s Encrypt': 'E-mail for Let’s Encrypt',
@@ -1334,7 +1360,7 @@
     }
 
     window.N8Kit = {
-        version: '1.7.0',
+        version: '1.8.0',
         lang: () => lang, langs: () => LANGS.map(l => ({ code: l, name: LANG_INFO[l][0], short: LANG_INFO[l][1], locale: LANG_INFO[l][2] })),
         locale, setLang, t, langSwitch, esc, fmtTime, userMenu, dropdown,
         login: { open: loginOpen, close: loginClose },

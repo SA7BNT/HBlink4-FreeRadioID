@@ -13,6 +13,9 @@ Kopfzeile. Damit der Browser der Besucher dafür **nicht** selbst beim Portal an
     ticker = N8Ticker(lambda: "https://www.auf-der-nachtschicht.de")   # Adresse des Portals (z. B. die Quelle von N8 Legal)
     ticker.get()    -> {"enabled", "title", "portal", "items": [{id, title, category, category_label, icon, pinned, published_at, url}]}
 
+🔐 Seit 1.1.0 (N8 Transport 1.0, ``n8_transport.py``): nur über HTTPS mit Zertifikatsprüfung, keine Weiterleitung auf http://.
+``http://`` nur zu diesem Rechner – oder mit ``strict=False`` (Schalter „Nur verschlüsselte N8-Verbindungen“ aus).
+
 Nur Standardbibliothek, hängt an keinem Web-Framework.
 """
 from __future__ import annotations
@@ -23,9 +26,14 @@ import time
 import urllib.error
 import urllib.parse
 import urllib.request
-from typing import Any, Callable, Dict, Optional
+from typing import Any, Callable, Dict, Optional, Union
 
-VERSION = "1.0.0"
+try:                                   # 🔐 N8 Transport 1.0
+    from . import n8_transport as _tr
+except ImportError:                    # pragma: no cover – als einzelne Datei neben n8_transport.py
+    import n8_transport as _tr  # type: ignore[no-redef]
+
+VERSION = "1.1.0"
 PATH = "/api/portal/ticker"
 DEFAULT_PORTAL = "https://www.auf-der-nachtschicht.de"
 MAX_BYTES = 256 * 1024
@@ -34,10 +42,10 @@ STALE = 3600                     # so lange bleibt die letzte Antwort stehen, we
 OFF: Dict[str, Any] = {"enabled": False, "title": "", "portal": "", "items": []}
 
 
-def _http_fetch(url: str, headers: Dict[str, str]):
+def _http_fetch(url: str, headers: Dict[str, str], strict: bool = True):
     req = urllib.request.Request(url, headers={"User-Agent": "N8-Ticker/" + VERSION, "Accept": "application/json", **headers})
     try:
-        with urllib.request.urlopen(req, timeout=8) as r:          # noqa: S310 – nur http(s), siehe _url()
+        with _tr.open(req, timeout=8, strict=strict) as r:          # 🔐 HTTPS, Zertifikat geprüft, keine Herabstufung
             return r.status, {k.lower(): v for k, v in r.headers.items()}, r.read(MAX_BYTES + 1)
     except urllib.error.HTTPError as e:
         if e.code == 304:
@@ -75,8 +83,10 @@ def clean(d: Any) -> Dict[str, Any]:
 
 class N8Ticker:
     def __init__(self, portal: Callable[[], str] = lambda: DEFAULT_PORTAL, *, ttl: int = 120,
-                 fetch: Optional[Callable[[str, Dict[str, str]], Any]] = None) -> None:
+                 fetch: Optional[Callable[[str, Dict[str, str]], Any]] = None,
+                 strict: Union[bool, Callable[[], bool]] = True) -> None:
         self._portal = portal
+        self.strict = strict       # 🔐 nur https:// (außer zu diesem Rechner) – bool oder Funktion (Einstellung)
         self.ttl = max(30, int(ttl))
         self._fetch = fetch or _http_fetch
         self._lock = threading.Lock()
@@ -109,7 +119,10 @@ class N8Ticker:
     def _refresh(self, src: str, now: float) -> None:
         self.fetches += 1
         try:
-            status, headers, body = self._fetch(src, {"If-None-Match": self._etag} if self._etag else {})
+            strict = bool(self.strict() if callable(self.strict) else self.strict)
+            _tr.check_url(src, strict=strict)
+            hdr = {"If-None-Match": self._etag} if self._etag else {}
+            status, headers, body = (_http_fetch(src, hdr, strict) if self._fetch is _http_fetch else self._fetch(src, hdr))
             if status == 304 and self._etag:
                 self.not_modified += 1
                 self._ok_at, self.error = now, ""

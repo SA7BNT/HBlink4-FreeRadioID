@@ -21,6 +21,7 @@ HBlink4-FreeRadioID est un serveur DMR avec connexion FreeRadioID, tableau de bo
 7. [Domaine propre avec HTTPS](#7-domaine-propre-avec-https)
 8. [Ajouter des utilisateurs](#8-ajouter-des-utilisateurs)
 9. [Mettre à jour](#9-mettre-à-jour)
+10. [Chiffrer les connexions](#10-chiffrer-les-connexions)
 
 ## 1. Installer
 
@@ -80,6 +81,12 @@ Sous **👥 Utilisateurs et accès → Utilisateurs** ①, ajoutez d’autres co
 <p align="center"><img src="../img/fr-BE/update.webp" alt="Mettre à jour" width="100%"></p>
 
 Sous **🖥️ Système → ⬆️ Mise à jour** ①, vous voyez la version installée et si GitHub en propose une plus récente ②. **⬆️ Installer la mise à jour maintenant** la télécharge, vérifie ensuite l’interface web et restaure automatiquement la version précédente en cas de problème. Aucun mot de passe n’est nécessaire.
+
+## 10. Chiffrer les connexions
+
+<p align="center"><img src="../img/en/crypto.webp" alt="Chiffrer les connexions" width="100%"></p>
+
+Sous **🌐 Réseau, ports et domaines → 🔐 Chiffrement** ① vous voyez d’un coup d’œil quelles connexions sont chiffrées. L’interrupteur **Connexions N8 chiffrées uniquement** ② est activé par défaut : les connexions vers le portail N8 et les autres systèmes N8 passent uniquement par HTTPS avec certificat vérifié, `http://` est refusé. La liste ③ montre chaque connexion avec son sens et un voyant ; le flux du portail est en plus chiffré de bout en bout avec la clé de synchronisation. HomeBrew, OpenBridge et APRS-IS restent inchangés pour que relais et autres réseaux restent connectés.
 
 ---
 

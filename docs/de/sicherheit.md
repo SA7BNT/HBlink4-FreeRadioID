@@ -82,6 +82,43 @@ Die IP-Adresse kommt immer aus der Verbindung selbst. Den Header `X-Forwarded-Fo
 (`127.0.0.1`, also vom Reverse-Proxy) an – ein Angreifer kann sich damit keine neue Adresse ausdenken, um die Sperren zu umgehen.
 Statische Dateien (`/static/…`) und die Let's-Encrypt-Prüfung zählen nicht mit.
 
+## 🔐 Verschlüsselte Verbindungen zwischen den N8-Systemen
+
+Seit **1.24.0** spricht HBlink4-FreeRadioID mit den anderen N8-Systemen (N8-Portal `www.auf-der-nachtschicht.de`, adn-frn-server,
+N8 Crosslink, N8 Hotspot …) **nur noch verschlüsselt**. Alle diese Verbindungen laufen über den gemeinsamen Baustein
+**N8 Transport 1.0** (`dashboard/n8_transport.py`, gleich in allen Repositorys):
+
+| Verbindung | Richtung | Schutz |
+|---|---|---|
+| 📰 Portal-Feed (Abruf des Widgets) | Portal → HBlink4 | HTTPS **und** Ende-zu-Ende mit dem Sync-Schlüssel (N8PF1: scrypt, SHAKE-256, HMAC-SHA-256, Schutz vor Wiederholung). Anfragen ohne HTTPS werden mit 403 abgelehnt. |
+| ⚡ Portal-Feed (Push) | HBlink4 → Portal | HTTPS mit Zertifikatsprüfung **und** Ende-zu-Ende. Ein Push-Ziel mit `http://` wird nicht beliefert. |
+| ⚖️ Impressum & Datenschutz | HBlink4 → Portal | HTTPS mit Zertifikatsprüfung, keine Weiterleitung auf `http://` |
+| 📰 News-Ticker | HBlink4 → Portal | HTTPS mit Zertifikatsprüfung, keine Weiterleitung auf `http://` |
+| 🔗 Links des N8-Netzes | Portal → HBlink4 | kommen in der verschlüsselten Feed-Anfrage mit |
+| 🛡️ FreeRadioID-Login | DMR-Server → freeradioid.net | HTTPS mit Zertifikatsprüfung; eine `http://`-Adresse in `dmr.freeradioid.api_url` wird abgelehnt (Fehler im Log, Vorgabe-Adresse wird benutzt) |
+
+Was N8 Transport prüft:
+
+- **nur `https://`** – `http://` nur zu diesem Rechner (localhost, 127.0.0.1, ::1); beim Abruf durch das Portal auch zu Adressen im
+  eigenen Netz (N8 Hotspot, N8 Gateway laufen nur im LAN).
+- **Zertifikat** – Zertifikatskette (System-CAs) und Hostname werden geprüft, mindestens **TLS 1.2**.
+- **keine Herabstufung** – eine Weiterleitung von `https://` auf `http://` wird abgelehnt.
+- **eingehend** – eine Anfrage gilt als verschlüsselt, wenn sie über HTTPS kam (direkt oder über einen Reverse-Proxy, der
+  `X-Forwarded-Proto: https` setzt) oder von diesem Rechner selbst.
+
+Der Schalter **„Nur verschlüsselte N8-Verbindungen“** (Standard **an**) steht unter *🌐 Netz, Ports & Domains → 🔐 Verschlüsselung*
+und unter *Einstellungen → Dashboard-Zugang*. Ausschalten ist nur ein **Notbehelf** für ein System ohne HTTPS – die Übersicht zeigt
+dann gelb, welche Verbindung unverschlüsselt läuft. Impressum & Datenschutz und der FreeRadioID-Login bleiben auch dann bei HTTPS.
+
+<p align="center"><img src="../images/admin-crypto.png" alt="🔐 Verschlüsselung" width="80%">
+<img src="../images/admin-crypto-mobile.png" alt="🔐 Verschlüsselung auf dem Handy" width="18%"></p>
+
+**Nicht verändert – bewusst:** HomeBrew (Repeater, Hotspots), OpenBridge (FreeDMR, Funkerportal, Kunze-Testserver) und APRS-IS kennen
+keine Verschlüsselung; ihre Sprach- bzw. Positionsdaten sind laut Protokoll offen. Geschützt werden dort nur Anmeldung (SHA-256-Challenge,
+FreeRadioID-Passwort, APRS-Passcode) und Signatur (OpenBridge: HMAC-SHA1 je Paket). Würde man das ändern, wären Repeater, Hotspots und
+Fremdnetze nicht mehr verbunden. Die Verbindung **DMR-Server ↔ Dashboard** läuft standardmäßig über einen Unix-Socket und verlässt den
+Rechner nicht; wer sie per TCP über das Netz führt, bekommt in der Übersicht einen Hinweis (dann nur im eigenen Netz oder über VPN).
+
 ## Reverse-Proxy davor (empfohlen)
 
 Das Dashboard kann HTTPS mit Let's Encrypt selbst. Läuft auf dem Server ohnehin ein Webserver, ist ein **Reverse-Proxy** davor die sauberste Lösung: Zertifikate, Header und Protokolle an einer Stelle. Das Dashboard lauscht dann nur lokal (Adminbereich → Settings → HTTPS & web: HTTPS **aus**, Listen address `127.0.0.1`).

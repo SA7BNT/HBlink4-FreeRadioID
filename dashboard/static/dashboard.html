@@ -3240,7 +3240,7 @@
                 { id: 'zugang', label: G.zugang, items: [{ id: 'users', label: '👥 Benutzer' }, { id: 'sessions', label: '🔑 Sitzungen' }, { id: 'audit', label: '📜 Protokoll' }] },
                 { id: 'darstellung', label: G.darstellung, items: [{ id: 'appearance', label: '🎨 Appearance' }, { id: 'links', label: '🔗 Links' },
                     { id: 'legal', label: '⚖️ Impressum & Datenschutz', ...(state.legalWarn ? { badge: '!', badgeClass: 'warn' } : {}) }] },
-                { id: 'netz', label: G.netz, items: [{ id: 'ports', label: '🔌 Ports' }, { id: 'domains', label: '🔒 Domains & HTTPS' }] },
+                { id: 'netz', label: G.netz, items: [{ id: 'ports', label: '🔌 Ports' }, { id: 'domains', label: '🔒 Domains & HTTPS' }, { id: 'crypto', label: '🔐 Verschlüsselung' }] },
                 { id: 'system', label: G.system, items: [{ id: 'system', label: '🖥️ Server' }, ...N8Kit.nav.SYS_ITEMS.map(([id, label]) => ({ id, label, ...(id === 'sys-crashes' && state.crashNew ? { badge: String(state.crashNew), badgeClass: 'bad' } : {}) })),
                     { id: 'backup', label: '💾 Backup' }] },
             ];
@@ -3306,7 +3306,7 @@
             if (base.startsWith('sys-')) { loadSysView(body, base.slice(4)); return; }
             // 👥 Benutzer & 🔑 Sitzungen (Vorbild für alle N8-Systeme) und 🔌 Ports & 🔒 Domains (Vorbild N8 Crosslink): N8 Kit 1.4
             if (base === 'users' || base === 'sessions') { N8Kit.access.view(body, base, accessOpts()); return; }
-            if (base === 'ports' || base === 'domains') { N8Kit.net.view(body, base, { req: api, toast: (m, bad) => toast(m, bad ? 'err' : 'ok') }); return; }
+            if (base === 'ports' || base === 'domains' || base === 'crypto') { N8Kit.net.view(body, base, { req: api, toast: (m, bad) => toast(m, bad ? 'err' : 'ok') }); return; }
             // ⚖️ Impressum & Datenschutz (N8 Legal) – gleich in allen N8-Systemen
             if (base === 'legal') { N8Legal.view(body, { req: api, toast: (m, bad) => toast(m, bad ? 'err' : 'ok'), onChange: checkLegal }); return; }
             body.innerHTML = '<div class="muted">Loading…</div>';

@@ -27,11 +27,19 @@ Outcome of a login (when FreeRadioID applies to the matched pattern):
   * neither                        -> rejected
 
 The HTTP request runs in a worker thread so the event loop never blocks.
+
+🔐 Encrypted only (1.24): the API is asked over HTTPS with a checked certificate
+(system CAs, host name, at least TLS 1.2). An http:// api_url is refused (the
+expected login hash would travel in clear) – only http://localhost is allowed for
+tests; anything else falls back to the default https:// address with an error in
+the log.
 """
 
 import asyncio
 import json
+import ipaddress
 import logging
+import ssl
 import urllib.parse
 import urllib.request
 from hashlib import md5
@@ -48,6 +56,36 @@ DEFAULT_GUEST_TALKGROUPS = [26501, 26502, 26503]
 AUTH_LOCAL = 'local'              # FreeRadioID not used for this repeater
 AUTH_FREERADIOID = 'freeradioid'  # verified registered FreeRadioID user
 AUTH_GUEST = 'guest'              # local/default passphrase while FreeRadioID is active
+
+
+def _tls_context() -> ssl.SSLContext:
+    ctx = ssl.create_default_context()
+    ctx.minimum_version = ssl.TLSVersion.TLSv1_2
+    ctx.check_hostname = True
+    ctx.verify_mode = ssl.CERT_REQUIRED
+    return ctx
+
+
+def secure_api_url(url: Any) -> Optional[str]:
+    """The API address if it is encrypted (https://) or on this machine (http://localhost, 127.0.0.1, ::1), else None."""
+    u = str(url or '').strip()
+    try:
+        p = urllib.parse.urlsplit(u)
+        host = (p.hostname or '').lower()
+    except ValueError:
+        return None
+    if not host or p.username or p.password:
+        return None
+    if p.scheme == 'https':
+        return u
+    if p.scheme == 'http':
+        if host == 'localhost':
+            return u
+        try:
+            return u if ipaddress.ip_address(host).is_loopback else None
+        except ValueError:
+            return None
+    return None
 
 
 def request_token(radio_id: int, salt: int) -> str:
@@ -93,7 +131,10 @@ class FreeRadioIDAuth:
             LOGGER = logger
         cfg = cfg or {}
         self.enabled: bool = bool(cfg.get('enabled', False))
-        self.api_url: str = cfg.get('api_url', DEFAULT_API_URL)
+        url = cfg.get('api_url', DEFAULT_API_URL)
+        self.api_url: str = secure_api_url(url) or DEFAULT_API_URL
+        if str(url or '').strip() and self.api_url != str(url).strip() and cfg.get('enabled', False):
+            LOGGER.error(f'FreeRadioID: api_url {url!r} is not encrypted (https://) – refused, using {DEFAULT_API_URL}')
         self.timeout: float = float(cfg.get('timeout', 3.0))
         self.user_agent: str = cfg.get('user_agent', DEFAULT_USER_AGENT)
         guest = cfg.get('guest_talkgroups', DEFAULT_GUEST_TALKGROUPS)
@@ -126,7 +167,8 @@ class FreeRadioIDAuth:
             'Cookie': f'TOKEN={req_token}; KEY={salt:08x}',
         })
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout) as resp:
+            with urllib.request.urlopen(req, timeout=self.timeout,
+                                        context=_tls_context() if self.api_url.startswith('https://') else None) as resp:
                 if resp.status != 200:
                     LOGGER.warning(f'FreeRadioID: HTTP {resp.status} for {radio_id}')
                     return None
