@@ -3867,6 +3867,17 @@ async def startup_event():
     )
     asyncio.create_task(receiver.start())
     await state.aprs.start()
+    # 🧹 Datenbanken 1× pro Woche prüfen, verkleinern, optimieren (So 04:00, n8_dbmaint.py)
+    from . import n8_dbmaint
+
+    def _dbs():
+        out = [(state.auth.db_path, state.auth._db, state.auth._lock)]
+        st = getattr(state.aprs, "store", None)
+        if st is not None and getattr(st, "_db", None) is not None:
+            out.append((st.path, st._db, st._lock))
+        return out
+    state.dbmaint = n8_dbmaint.Weekly(_dbs, state._data_dir / "dbmaint.json", log=logger.warning)
+    state.dbmaint.start()
     asyncio.create_task(midnight_reset_task())
     asyncio.create_task(user_db_refresh_task())
     asyncio.get_running_loop().call_later(15, lambda: asyncio.ensure_future(refresh_talkgroups("startup")))

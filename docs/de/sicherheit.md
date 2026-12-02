@@ -119,6 +119,21 @@ FreeRadioID-Passwort, APRS-Passcode) und Signatur (OpenBridge: HMAC-SHA1 je Pake
 Fremdnetze nicht mehr verbunden. Die Verbindung **DMR-Server ↔ Dashboard** läuft standardmäßig über einen Unix-Socket und verlässt den
 Rechner nicht; wer sie per TCP über das Netz führt, bekommt in der Übersicht einen Hinweis (dann nur im eigenen Netz oder über VPN).
 
+## 🧹 Datenbank-Pflege einmal pro Woche (N8 DB-Wartung 1.1)
+
+Jedes N8-System mit SQLite pflegt seine Datenbank **jede Woche automatisch** – in der Nacht von Samstag auf Sonntag um 04:00:
+
+1. **Prüfen** (`PRAGMA quick_check`) – eine beschädigte Datenbank wird nie verkleinert, der Befund steht im Protokoll.
+2. **Verkleinern** – beim ersten Mal ein vollständiges `VACUUM` (nur mit genug freiem Platz) und Umstellung auf `auto_vacuum = INCREMENTAL`,
+   danach gibt `incremental_vacuum` jede Woche den freien Platz zurück.
+3. **Optimieren** – `ANALYZE` und `PRAGMA optimize`.
+4. **Aufräumen** – die `-wal`-Datei wird geleert (`wal_checkpoint(TRUNCATE)`).
+
+War das Gerät zur geplanten Zeit aus, holt es die Pflege nach spätestens 8 Tagen nach. Das Ergebnis (Größe vorher/nachher, Dauer, Fehler)
+steht in `dbmaint.json` im Datenordner und im Dienstprotokoll (`journalctl -u <Dienst> | grep "database maintenance"`).
+
+HBlink4: gepflegt werden `dashboard.db` (Einstellungen, Konten, Icons) und `aprs.db`.
+
 ## Reverse-Proxy davor (empfohlen)
 
 Das Dashboard kann HTTPS mit Let's Encrypt selbst. Läuft auf dem Server ohnehin ein Webserver, ist ein **Reverse-Proxy** davor die sauberste Lösung: Zertifikate, Header und Protokolle an einer Stelle. Das Dashboard lauscht dann nur lokal (Adminbereich → Settings → HTTPS & web: HTTPS **aus**, Listen address `127.0.0.1`).
