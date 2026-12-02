@@ -1,4 +1,4 @@
-"""N8 Legal 1.1 – Impressum und Datenschutzerklärung, gemeinsamer Baustein der N8schicht-Projekte (gleich in allen Repositorys).
+"""N8 Legal 1.2 – Impressum und Datenschutzerklärung, gemeinsamer Baustein der N8schicht-Projekte (gleich in allen Repositorys).
 
 Jede N8-Installation zeigt unter /impressum und /datenschutz die Angaben ihres Betreibers. Die Angaben werden im Adminpanel
 (🎨 Darstellung → ⚖️ Impressum & Datenschutz) gepflegt und als ein JSON-Wert in der (verschlüsselbaren) SQLite-Datenbank des
@@ -43,7 +43,12 @@ import urllib.request
 import uuid
 from typing import Any, Callable, Dict, Iterable, List, Optional
 
-VERSION = "1.1.0"
+try:                                   # 🔐 N8 Transport 1.0 (1.2): Abruf beim Portal nur über HTTPS mit Zertifikatsprüfung
+    from . import n8_transport as _tr
+except ImportError:                    # pragma: no cover – als einzelne Datei neben n8_transport.py
+    import n8_transport as _tr  # type: ignore[no-redef]
+
+VERSION = "1.2.0"
 
 DEFAULT_SOURCE = "https://www.auf-der-nachtschicht.de"     # N8-Portal: Quelle für Impressum und Datenschutz aller N8-Systeme
 EXPORT_PATH = "/api/legal/export"
@@ -180,7 +185,7 @@ def _http_fetch(url: str, headers: Dict[str, str]):
     """GET → (Status, Header in Kleinbuchstaben, Inhalt). 304 ist kein Fehler."""
     rq = urllib.request.Request(url, headers={"User-Agent": f"N8Legal/{VERSION}", "Accept": "application/json", **headers})
     try:
-        with urllib.request.urlopen(rq, timeout=15) as r:      # noqa: S310 – nur http(s), siehe clean_url
+        with _tr.open(rq, timeout=15) as r:      # 🔐 N8 Transport: HTTPS, Zertifikat geprüft, keine Herabstufung (http nur localhost)
             return r.status, {k.lower(): v for k, v in r.headers.items()}, r.read(MAX_EXPORT + 1)
     except urllib.error.HTTPError as e:
         return e.code, {k.lower(): v for k, v in (e.headers or {}).items()}, b""

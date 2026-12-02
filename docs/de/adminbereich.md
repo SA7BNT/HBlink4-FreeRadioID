@@ -382,6 +382,15 @@ Seit **1.15.0** steht alles zu Netz, HTTPS und Domains **nur noch hier** – wie
   **Entfernen** und dem Schalter *HTTPS mit Let's Encrypt*. Die APRS-Kartendomains stehen mit in der Liste (sie kommen ins selbe
   Zertifikat); Titel und Logo dazu weiter unter *Betrieb → APRS → Domains*.
 
+- **🔐 Verschlüsselung** (seit 1.24.0): welche Verbindungen dieses Servers verschlüsselt sind – auf einen Blick, mit Ampel
+  (🟢 verschlüsselt · 🟡 Hinweis · 🔴 wird abgelehnt · ⚪ aus · ℹ️ Funkprotokoll ohne Verschlüsselung). Gruppen: *Verbindungen zu anderen
+  N8-Systemen* (Portal-Feed Abruf und Push, Impressum & Datenschutz, News-Ticker, Links des N8-Netzes), *Partner & Downloads*
+  (FreeRadioID-Login, ID-Liste, Update-Prüfung), *Auf diesem Server & im Browser* (DMR-Server ↔ Dashboard, HTTPS des Dashboards und der
+  APRS-Karte) und *Funkprotokolle* (HomeBrew, OpenBridge, APRS-IS). Oben der Schalter **Nur verschlüsselte N8-Verbindungen** (Standard an).
+  Details in [Sicherheit → Verschlüsselte Verbindungen](sicherheit.md#-verschlüsselte-verbindungen-zwischen-den-n8-systemen).
+
+<p align="center"><img src="../images/admin-crypto.png" alt="🔐 Verschlüsselung" width="80%"></p>
+
 ## 🔑 Sitzungen, 📜 Protokoll, 🖥️ Server
 
 <p align="center">

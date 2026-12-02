@@ -77,7 +77,7 @@ CREATE TABLE IF NOT EXISTS audit (
 """
 
 
-CONFIRM_HOOK = None   # 🆘 1.24: set by server.py – n8_emergency.confirm(username, password, ip)
+CONFIRM_HOOK = None   # 🆘 1.26: set by server.py – n8_emergency.confirm(username, password, ip)
 
 
 class AuthError(Exception):
@@ -261,7 +261,7 @@ class AuthStore:
         return token, self.public_user(row)
 
     def session_for(self, username: str, ip: str = "", user_agent: str = "", hours: float = 12) -> tuple:
-        """🆘 1.24: session for the account of the portal's emergency access (n8_emergency checked the password)."""
+        """🆘 1.26: session for the account of the portal's emergency access (n8_emergency checked the password)."""
         row = self._q("SELECT * FROM users WHERE username=? AND disabled=0", (username,))[0]
         token = secrets.token_urlsafe(32)
         now = time.time()
@@ -279,7 +279,7 @@ class AuthStore:
             raise AuthError("Too many wrong passwords. Try again in 15 minutes.")
         rows = self._q("SELECT password_hash, disabled FROM users WHERE id=?", (user.get("id"),))
         if rows and not rows[0]["disabled"] and CONFIRM_HOOK and CONFIRM_HOOK(str(user.get("username", "")), password or "", ip):
-            return                                     # 🆘 1.24: the account of the emergency access confirms with its password
+            return                                     # 🆘 1.26: the account of the emergency access confirms with its password
         if not rows or rows[0]["disabled"] or not verify_password(password or "", rows[0]["password_hash"]):
             now = time.time()
             self._failures.setdefault(ip, []).append(now)

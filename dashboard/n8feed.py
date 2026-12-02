@@ -39,6 +39,11 @@ Zusammenfassung (``summary()``):
      "last_heard": [{"call", "name", "where", "ts", "duration"}]}         – höchstens 8, neueste zuerst
 
 Keine IP-Adressen, keine Ports, keine Konten – nur, was die öffentliche Live-Seite auch zeigt.
+
+🔐 Seit 2026-12-02 (N8 Transport 1.0, ``n8_transport.py``) gehen Anfrage und Push **nur über HTTPS mit Zertifikatsprüfung**,
+eine Weiterleitung von https:// auf http:// wird abgelehnt. ``http://`` nur zu diesem Rechner, beim Abruf durch das Portal auch
+zu Adressen im eigenen Netz (N8 Hotspot, N8 Gateway) – oder mit ``strict=False`` (Schalter „Nur verschlüsselte N8-Verbindungen“
+aus). Die antwortende Seite prüft eingehend mit ``n8_transport.request_is_secure()``.
 """
 from __future__ import annotations
 
@@ -49,12 +54,16 @@ import json
 import os
 import re
 import secrets
-import ssl
 import threading
 import time
 import urllib.error
 import urllib.request
 from typing import Any, Callable, Dict, List, Optional, Union
+
+try:                                   # 🔐 N8 Transport 1.0: nur HTTPS mit Zertifikatsprüfung, keine Herabstufung
+    from . import n8_transport as _tr
+except ImportError:                    # pragma: no cover – als einzelne Datei neben n8_transport.py
+    import n8_transport as _tr  # type: ignore[no-redef]
 
 MAGIC = b"N8PF1\n"
 PATH = "/api/n8/feed"
@@ -203,8 +212,9 @@ class Pusher:
     and nothing after 30 minutes without a request of the portal."""
 
     def __init__(self, key: Union[str, Callable[[], str]], build: Callable[[], Dict[str, Any]], agent: str = "n8feed",
-                 timeout: float = 8) -> None:
+                 timeout: float = 8, strict: Union[bool, Callable[[], bool]] = True) -> None:
         self.key, self.build, self.agent, self.timeout = key, build, agent, timeout
+        self.strict = strict              # 🔐 only https:// (except this machine) – bool or a function (setting)
         self.target: Optional[Dict[str, Any]] = None
         self.seen = 0.0                   # last request of the portal
         self.last = 0.0                   # last push (sent or tried)
@@ -226,6 +236,9 @@ class Pusher:
     def _key(self) -> str:
         return (self.key() if callable(self.key) else self.key) or ""
 
+    def _strict(self) -> bool:
+        return bool(self.strict() if callable(self.strict) else self.strict)
+
     def tick(self, now: Optional[float] = None) -> bool:
         """One check: push if the summary changed (or the heartbeat is due). True if something was sent."""
         now = time.time() if now is None else now
@@ -242,11 +255,17 @@ class Pusher:
         if sig == self.sig and now - self.last < t["beat"]:
             return False
         self.last = now
+        try:
+            _tr.check_url(t["url"], strict=self._strict())
+        except _tr.TransportError as e:
+            self.fails += 1
+            self.error = str(e)
+            return False
         body = seal({"path": PUSH_PATH, "ts": time.time(), "id": secrets.token_hex(16), "data": summary}, key)
         req = urllib.request.Request(t["url"], data=body, method="POST",
                                      headers={"X-N8": "1", "Content-Type": CTYPE, PUSH_HEADER: str(t["id"]), "User-Agent": self.agent})
         try:
-            with urllib.request.urlopen(req, timeout=self.timeout, context=ssl.create_default_context()) as r:
+            with _tr.open(req, timeout=self.timeout, strict=self._strict()) as r:
                 r.read(4096)
         except urllib.error.HTTPError as e:
             self.fails += 1
@@ -393,19 +412,26 @@ def fmt_dur(s: float) -> str:
 
 
 # ---------------------------------------------------------------- the side that asks (portal of the adn-frn-server)
-def fetch(url: str, key: str, timeout: float = 12, agent: str = "n8feed", data: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    """Ask a system for its summary (``data``: what goes along, e.g. the links of the N8 network). FeedError with a readable reason."""
+def fetch(url: str, key: str, timeout: float = 12, agent: str = "n8feed", data: Optional[Dict[str, Any]] = None,
+          strict: bool = True) -> Dict[str, Any]:
+    """Ask a system for its summary (``data``: what goes along, e.g. the links of the N8 network). FeedError with a readable reason.
+    🔐 Only https:// with a checked certificate; http:// only to this machine or the own network (hotspot, gateway) or with
+    ``strict=False``."""
     url = (url or "").strip().rstrip("/")
     if not re.match(r"^https?://[A-Za-z0-9.\-\[\]:]+(/[A-Za-z0-9._~\-/]*)?$", url):
         raise FeedError("address: enter the dashboard address of the system, e.g. https://dmr.example.org")
     if not key:
         raise FeedError("no sync key set")
+    try:
+        _tr.check_url(url, strict=strict, lan=True)
+    except _tr.TransportError as e:
+        raise FeedError(str(e)) from None
     rid = secrets.token_hex(16)
     body = seal({"path": PATH, "ts": time.time(), "id": rid, "data": data or {}}, key)
     req = urllib.request.Request(url + PATH, data=body, method="POST",
                                  headers={"X-N8": "1", "X-Dashboard": "1", "Content-Type": CTYPE, "Accept": CTYPE, "User-Agent": agent})
     try:
-        with urllib.request.urlopen(req, timeout=timeout, context=ssl.create_default_context()) as r:
+        with _tr.open(req, timeout=timeout, strict=strict, lan=True) as r:
             raw = r.read(2 * 1024 * 1024)
     except urllib.error.HTTPError as e:
         try:

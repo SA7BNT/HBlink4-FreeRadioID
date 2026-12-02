@@ -14,6 +14,7 @@ import atexit
 import base64
 import re
 import time
+import urllib.parse
 from datetime import datetime, date, timedelta
 from collections import deque
 from typing import Any, Dict, List, Set, Optional
@@ -43,6 +44,7 @@ from . import version as _version
 from . import siteicons as _siteicons
 from . import n8_security as _sec
 from . import n8feed as _n8feed
+from . import n8_transport as _n8tr
 from .n8_admin import N8Admin as _N8Admin, own_unit
 from . import backup as _backup
 from . import autobackup as _autobackup
@@ -1333,7 +1335,7 @@ async def auth_login(request: Request, body: dict = Body(...)):
             state.auth.login, str(body.get("username") or ""), str(body.get("password") or ""),
             _client_ip(request), request.headers.get("user-agent", ""), hours)
     except AuthError:
-        # 🆘 1.24: Notzugang des N8-Portals (n8_emergency.py) – nur wenn die lokale Anmeldung scheitert
+        # 🆘 1.26: Notzugang des N8-Portals (n8_emergency.py) – nur wenn die lokale Anmeldung scheitert
         em_user = await asyncio.to_thread(EMERGENCY.login, str(body.get("username") or ""), str(body.get("password") or ""), _client_ip(request))
         if not em_user:
             raise
@@ -1976,6 +1978,138 @@ def _dns(name: str) -> List[str]:
         return sorted({a[4][0] for a in socket.getaddrinfo(name, None)})
     except OSError:
         return []
+
+
+# ---------------------------------------------------------------- 🔐 Verschlüsselung der N8-Verbindungen (1.24, N8 Kit 1.8, N8 Transport 1.0)
+def _host_of(url: str) -> str:
+    try:
+        return urllib.parse.urlsplit(str(url or "")).hostname or ""
+    except ValueError:
+        return ""
+
+
+def _tr_row(icon_label: str, peer: str, direction: str, url: str, how: str, enabled: bool = True, strict: bool = True,
+            off_text: str = "") -> dict:
+    """Zeile für eine ausgehende HTTPS-Verbindung: ok (https:// oder dieser Rechner), warn (http:// erlaubt), off."""
+    if not enabled:
+        return {"label": icon_label, "peer": peer, "dir": direction, "state": "off", "how": how, "why": off_text}
+    if _n8tr.is_encrypted(url):
+        return {"label": icon_label, "peer": peer or _host_of(url), "dir": direction, "state": "ok", "how": how,
+                "why": "dieser Rechner – verlässt ihn nicht" if not str(url).startswith("https://") else ""}
+    return {"label": icon_label, "peer": peer or _host_of(url), "dir": direction, "state": "bad" if strict else "warn", "how": how,
+            "why": ("http:// – wird abgelehnt, bis die Adresse auf https:// steht" if strict
+                    else "http:// – unverschlüsselt, weil „Nur verschlüsselte N8-Verbindungen“ aus ist")}
+
+
+def _crypto_overview() -> dict:
+    strict = _n8_strict()
+    h = dashboard_config.get("https") or {}
+    https_on = bool(h.get("enabled")) and _tls_manager is not None and _tls_manager.have_cert()
+    pf = dashboard_config.get("portal_feed") or {}
+    feed_on = bool(pf.get("enabled") and len(str(pf.get("key") or "")) >= _n8feed.MIN_KEY)
+    legal = LEGAL.sync_state()
+    legal_on = legal.get("mode") != "local"
+    portal = legal.get("url") or _n8legal.DEFAULT_SOURCE
+    push = _feed_pusher.target or {}
+
+    # 📰 eingehend: Portal fragt dieses System (Ende-zu-Ende + HTTPS)
+    if not feed_on:
+        feed_in = {"state": "off", "why": "Portal-Feed ist aus (Einstellungen → Dashboard-Zugang)"}
+    elif _feed_seen["secure"] is False:
+        feed_in = {"state": "warn", "why": "letzte Anfrage kam ohne HTTPS – Inhalt Ende-zu-Ende verschlüsselt, Metadaten nicht"}
+    elif _feed_seen["refused"] and _feed_seen["refused_time"] > _feed_seen["time"]:
+        feed_in = {"state": "bad", "why": "Anfrage ohne HTTPS abgelehnt – im Portal die Adresse mit https:// eintragen"}
+    elif _feed_seen["secure"]:
+        feed_in = {"state": "ok", "why": "letzte Anfrage über HTTPS"}
+    else:
+        feed_in = {"state": "ok" if strict else "warn",
+                   "why": "noch keine Anfrage – nur über HTTPS angenommen" if strict else "noch keine Anfrage – auch ohne HTTPS angenommen"}
+    feed_in.update(label="📰 Portal-Feed (Abruf)", peer="N8-Portal", dir="in",
+                   how="HTTPS + Ende-zu-Ende (Sync-Schlüssel: scrypt, SHAKE-256, HMAC-SHA-256), Schutz vor Wiederholung")
+    if not feed_on or not push:
+        push_row = {"label": "⚡ Portal-Feed (Push)", "peer": "N8-Portal", "dir": "out", "state": "off",
+                    "how": "HTTPS mit Zertifikatsprüfung + Ende-zu-Ende (Sync-Schlüssel)",
+                    "why": "aus" if not feed_on else "wartet auf die erste Anfrage des Portals"}
+    else:
+        push_row = _tr_row("⚡ Portal-Feed (Push)", "", "out", push.get("url", ""),
+                           "HTTPS mit Zertifikatsprüfung + Ende-zu-Ende (Sync-Schlüssel)", strict=strict)
+        if push_row["state"] == "ok" and _feed_pusher.error:
+            push_row.update(state="warn", why=_feed_pusher.error)
+    n8_rows = [feed_in, push_row,
+               _tr_row("⚖️ Impressum & Datenschutz", "", "out", portal, "HTTPS mit Zertifikatsprüfung, keine Weiterleitung auf http://",
+                       legal_on, strict=True, off_text="eigene Angaben – kein Abruf"),
+               _tr_row("📰 News-Ticker", "", "out", portal, "HTTPS mit Zertifikatsprüfung, keine Weiterleitung auf http://",
+                       legal_on, strict=strict, off_text="eigene Angaben – kein Abruf"),
+               {"label": "🔗 Links des N8-Netzes", "peer": "N8-Portal", "dir": "in", "state": "off" if not feed_on else "ok",
+                "how": "kommen in der verschlüsselten Anfrage des Portals mit", "why": "" if feed_on else "Portal-Feed ist aus"}]
+
+    # 🛡️ Partner und Downloads
+    ud = dashboard_config.get("user_database") or {}
+    frid_on = bool(_get_cfg("dmr.freeradioid.enabled")) if "dmr.freeradioid.enabled" in FIELD_BY_KEY else True
+    partner_rows = [
+        _tr_row("🛡️ FreeRadioID-Login (DMR-Server)", "freeradioid.net", "out", "https://freeradioid.net/api/adn-login.php",
+                "HTTPS mit Zertifikatsprüfung, http:// wird abgelehnt", frid_on, off_text="FreeRadioID-Login ist aus"),
+        _tr_row("📋 ID-Liste", "", "out", ud.get("source_url") or "https://freeradioid.net/api/subscriber_ids.csv",
+                "HTTPS mit Zertifikatsprüfung", bool(ud.get("enabled", True)), strict=False),
+        _tr_row("⬆️ Update-Prüfung", "github.com", "out", "https://api.github.com/", "HTTPS mit Zertifikatsprüfung"),
+    ]
+
+    # 🔌 intern und Browser
+    er = dashboard_config.get("event_receiver") or {}
+    tcp = str(er.get("transport", "unix")) == "tcp"
+    bind = str(er.get("bind_ipv4") or "127.0.0.1")
+    if not tcp:
+        ev = {"state": "ok", "why": "Unix-Socket – verlässt den Rechner nicht"}
+    elif _n8tr.is_loopback(bind) and (er.get("disable_ipv6") or _n8tr.is_loopback(str(er.get("bind_ipv6") or "::1"))):
+        ev = {"state": "ok", "why": f"TCP nur auf {bind} – verlässt den Rechner nicht"}
+    else:
+        ev = {"state": "warn", "why": f"TCP auf {bind} ohne Verschlüsselung – nur in einem vertrauenswürdigen Netz oder VPN betreiben"}
+    ev.update(label="🔌 DMR-Server ↔ Dashboard", peer="HBlink4", dir="local", how="Unix-Socket oder TCP")
+    web = {"label": "🌐 Browser ↔ Dashboard und APRS-Karte", "peer": ", ".join(([str(h.get("domain"))] if h.get("domain") else []) + _aprs_domains()) or "",
+           "dir": "in", "how": "HTTPS (Let's Encrypt) mit HSTS",
+           "state": "ok" if https_on else "warn",
+           "why": "" if https_on else "HTTPS ist aus – Domain unter 🔒 Domains & HTTPS eintragen (oder ein Reverse-Proxy macht HTTPS)"}
+    local_rows = [ev, web]
+
+    # 📡 Funkprotokolle: Verschlüsselung gibt es dort nicht – bewusst unverändert, damit Fremdnetze verbunden bleiben
+    proto_rows = [
+        {"label": "🛰️ HomeBrew (Repeater, Hotspots)", "peer": "", "dir": "in", "state": "info",
+         "how": "Anmeldung mit SHA-256-Challenge (FreeRadioID: persönliches Passwort)", "why": "Sprachdaten unverschlüsselt – so legt es das Protokoll fest"},
+        {"label": "🌉 OpenBridge (FreeDMR, Funkerportal …)", "peer": "", "dir": "out", "state": "info",
+         "how": "jedes Paket mit HMAC-SHA1 signiert (Passphrase)", "why": "Sprachdaten unverschlüsselt – so legt es das Protokoll fest"},
+        {"label": "📡 APRS-IS (Uplink)", "peer": "", "dir": "out", "state": "info" if state.aprs.enabled else "off",
+         "how": "Anmeldung mit Passcode", "why": "APRS ist öffentlich und unverschlüsselt – so legt es das Protokoll fest"},
+    ]
+    groups = [("🔗 Verbindungen zu anderen N8-Systemen", "Alle N8-Verbindungen laufen über HTTPS mit Zertifikatsprüfung. Der Portal-Feed ist "
+               "zusätzlich Ende-zu-Ende mit dem Sync-Schlüssel verschlüsselt.", n8_rows),
+              ("🛡️ Partner & Downloads", "Abrufe bei FreeRadioID, RadioID und GitHub – immer HTTPS mit Zertifikatsprüfung.", partner_rows),
+              ("🔌 Auf diesem Server & im Browser", "", local_rows),
+              ("📡 Funkprotokolle", "Hier gibt es keine Verschlüsselung – sie wird bewusst nicht verändert, damit Repeater, Hotspots und "
+               "Fremdnetze verbunden bleiben. Nur Anmeldung und Signatur schützen.", proto_rows)]
+    all_rows = n8_rows + partner_rows + local_rows
+    return {"intro": "Welche Verbindungen dieses Servers verschlüsselt sind – auf einen Blick. 🟢 verschlüsselt · 🟡 Hinweis · "
+                     "🔴 wird abgelehnt · ⚪ aus · ℹ️ Funkprotokoll ohne Verschlüsselung.",
+            "options": [{"key": "n8.encrypted_only", "label": "Nur verschlüsselte N8-Verbindungen", "value": strict,
+                         "help": "Verbindungen zu anderen N8-Systemen nur über HTTPS mit geprüftem Zertifikat; http:// wird abgelehnt "
+                                 "(außer zu diesem Rechner). Aus = Notbehelf für ein System ohne HTTPS."}],
+            "summary": {k: sum(1 for r in all_rows if r["state"] == k) for k in ("ok", "warn", "bad", "off")},
+            "groups": [{"title": t, "help": hp, "rows": rows} for t, hp, rows in groups],
+            "version": _n8tr.VERSION}
+
+
+@app.get("/api/admin/crypto")
+async def admin_crypto(request: Request):
+    _require_admin(request)
+    return _crypto_overview()
+
+
+@app.post("/api/admin/crypto/options")
+async def admin_crypto_options(request: Request, body: dict = Body(...)):
+    changes = {k: bool(v) for k, v in (body or {}).items() if k == "n8.encrypted_only"}
+    r = await _apply_settings(request, changes)
+    on = _n8_strict()
+    return {"ok": True, "message": ("🔐 Nur verschlüsselte N8-Verbindungen: an" if on else "⚠️ Nur verschlüsselte N8-Verbindungen: aus – "
+                                    "http:// ist wieder erlaubt") if r["changed"] else "Nichts geändert.", "value": on}
 
 
 @app.get("/api/admin/domains")
@@ -2959,7 +3093,13 @@ def _feed_key() -> str:
 
 # ⚡ 1.23: push – when something changes, this system sends the summary to the portal itself (at most once a second, else a
 # heartbeat every 5 min); the portal then asks only every 15 min. Target and pace come with every request of the portal.
-_feed_pusher = _n8feed.Pusher(_feed_key, _feed_summary_with_emergency, agent="HBlink4-FreeRadioID")
+def _n8_strict() -> bool:
+    """🔐 1.24: „Nur verschlüsselte N8-Verbindungen“ (Standard an) – Settings → Dashboard access."""
+    return bool(((dashboard_config.get("n8") or {}).get("encrypted_only", True)))
+
+
+_feed_pusher = _n8feed.Pusher(_feed_key, _feed_summary_with_emergency, agent="HBlink4-FreeRadioID", strict=_n8_strict)
+_feed_seen: dict = {"time": 0.0, "secure": None, "refused": 0, "refused_time": 0.0}   # letzte Anfrage des Portals (für 🔐 Verschlüsselung)
 
 
 def _feed_data(d: dict) -> None:
@@ -2975,12 +3115,20 @@ async def n8_portal_feed(request: Request):
     """📰 Live summary for the portal page of the adn-frn-server – encrypted with the sync key (Settings → Dashboard access)."""
     pf = dashboard_config.get("portal_feed") or {}
     key = str(pf.get("key") or "") if pf.get("enabled") else ""
+    secure = _n8tr.request_is_secure(request.url.scheme, request.client.host if request.client else "", request.headers)
+    if key and not secure and _n8_strict():
+        # 🔐 1.24: nur über HTTPS (oder von diesem Rechner) – der Inhalt wäre Ende-zu-Ende verschlüsselt, aber Adresse, Zeit und
+        # Größe nicht; das Portal zeigt den Grund als Fehler des Widgets an
+        _feed_seen.update(refused=_feed_seen["refused"] + 1, refused_time=time.time())
+        await asyncio.sleep(1.0)
+        return JSONResponse({"error": "only over HTTPS – enter the address with https:// in the portal"}, status_code=403)
     raw = await request.body()
     try:
         blob = await asyncio.to_thread(_n8feed.answer_request, raw, key, _feed_replay, _feed_summary_with_emergency, _feed_data)
     except _n8feed.FeedError as e:
         await asyncio.sleep(1.0)                   # slows down guessing
         return JSONResponse({"error": str(e)}, status_code=403 if key else 404)
+    _feed_seen.update(time=time.time(), secure=secure)
     return Response(blob, media_type=_n8feed.CTYPE)
 
 
@@ -3544,7 +3692,7 @@ LEGAL = _n8legal.N8Legal(_legal_load, _legal_save, system="HBlink4-FreeRadioID �
 
 # 📰 N8 Ticker (1.23): Schlagzeilen des N8-Portals (gleiche Adresse wie die Quelle von Impressum & Datenschutz) über diesen Server
 from . import n8_ticker as _n8ticker  # noqa: E402
-TICKER = _n8ticker.N8Ticker(lambda: LEGAL.sync_state().get("url") or _n8legal.DEFAULT_SOURCE)
+TICKER = _n8ticker.N8Ticker(lambda: LEGAL.sync_state().get("url") or _n8legal.DEFAULT_SOURCE, strict=_n8_strict)
 
 
 @app.get("/api/n8/ticker")
@@ -3629,7 +3777,7 @@ async def legal_public():
     return LEGAL.public()
 
 
-# ---------------------------------------------------------------- 🆘 N8 Notzugang 1.0 (1.24, gleich in allen N8-Systemen)
+# ---------------------------------------------------------------- 🆘 N8 Notzugang 1.0 (1.26, gleich in allen N8-Systemen)
 # Admin-Zugang für den Notfall, festgelegt im N8-Portal und mit dem Portal-Feed verteilt (verschlüsselt und signiert mit dem
 # Sync-Schlüssel, nur der Hash). Beim ersten Gebrauch entsteht ein Admin-Konto mit seinem Namen; der Widerruf löscht es.
 from . import n8_emergency as _n8em  # noqa: E402
@@ -3787,6 +3935,17 @@ async def startup_event():
     )
     asyncio.create_task(receiver.start())
     await state.aprs.start()
+    # 🧹 Datenbanken 1× pro Woche prüfen, verkleinern, optimieren (So 04:00, n8_dbmaint.py)
+    from . import n8_dbmaint
+
+    def _dbs():
+        out = [(state.auth.db_path, state.auth._db, state.auth._lock)]
+        st = getattr(state.aprs, "store", None)
+        if st is not None and getattr(st, "_db", None) is not None:
+            out.append((st.path, st._db, st._lock))
+        return out
+    state.dbmaint = n8_dbmaint.Weekly(_dbs, state._data_dir / "dbmaint.json", log=logger.warning)
+    state.dbmaint.start()
     asyncio.create_task(midnight_reset_task())
     asyncio.create_task(user_db_refresh_task())
     asyncio.get_running_loop().call_later(15, lambda: asyncio.ensure_future(refresh_talkgroups("startup")))

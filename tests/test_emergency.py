@@ -1,4 +1,4 @@
-"""🆘 N8 Notzugang 1.0 (1.24): Admin-Zugang für den Notfall vom Portal – kommt im verschlüsselten Portal-Feed, nur als Hash."""
+"""🆘 N8 Notzugang 1.0 (1.26): Admin-Zugang für den Notfall vom Portal – kommt im verschlüsselten Portal-Feed, nur als Hash."""
 import secrets
 import tempfile
 import time
@@ -28,7 +28,7 @@ class TestEmergency(unittest.TestCase):
         server.state.auth = self.auth
         server.dashboard_config["portal_feed"] = {"enabled": True, "key": KEY}
         self.addCleanup(lambda: (setattr(server.state, "auth", saved[0]), server.dashboard_config.__setitem__("portal_feed", saved[1])))
-        self.client = TestClient(server.app)
+        self.client = TestClient(server.app, base_url="https://testserver")   # Feed nur über HTTPS
 
     def send(self, data, key=KEY):
         blob = n8feed.seal({"path": n8feed.PATH, "ts": time.time(), "id": secrets.token_hex(8), "data": data}, key)

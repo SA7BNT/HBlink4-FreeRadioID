@@ -4,7 +4,7 @@ Alle Versionen von **HBlink4-FreeRadioID** (DMR Die N8schicht), die neueste oben
 Die Nummern folgen [Semantic Versioning](https://semver.org/lang/de/): `MAJOR.MINOR.PATCH`.
 Wie Versionen entstehen, steht in [docs/de/versionen.md](docs/de/versionen.md).
 
-## [1.25.0] – 2026-12-02
+## [1.26.0] – 2026-12-02
 
 ### 🆘 Notzugang vom Portal
 
@@ -29,6 +29,90 @@ Wie Versionen entstehen, steht in [docs/de/versionen.md](docs/de/versionen.md).
 - Neu: `dashboard/n8_emergency.py` und `dashboard/static/n8-emergency.js` (**N8 Notzugang 1.0**, in allen N8-Repositorys gleich); Zustand unter `n8.emergency` in der Datenbank;
   API `GET/POST /api/admin/emergency`.
 - Tests: `tests/test_emergency.py`. Doku: [docs/de/notzugang.md](docs/de/notzugang.md).
+
+## [1.25.0] – 2026-12-02
+
+### 🔒 Sicherheit verbessert · 🧹 wöchentliche Datenbank-Pflege
+
+- **🧹 Datenbank einmal pro Woche pflegen** (N8 DB-Wartung 1.1, neu in diesem System): Prüfen, Verkleinern (`VACUUM` beim ersten Mal,
+  danach `incremental_vacuum`), `ANALYZE`/`PRAGMA optimize`, `-wal` leeren – in der Nacht von Samstag auf Sonntag um 04:00, verpasst
+  spätestens nach 8 Tagen. Ergebnis in `dbmaint.json` im Datenordner und im Dienstprotokoll.
+- **N8 Guard 1.1:** Auch Anfragen ohne Längenangabe (`Transfer-Encoding: chunked`) werden beim Eintreffen gezählt und über der
+  Grenze mit `413` abgewiesen – sie können den Speicher nicht mehr füllen.
+- **N8 Admin-Kit angeglichen:** `scripts/n8-admin.sh` und `n8_admin.py` sind wieder in allen N8-Systemen gleich. Die Root-Helfer
+  (Keep-Alive, Absturz-Wächter, Rechte) fassen den Datenordner nur noch mit den Rechten des Dienstes an und folgen keinem Symlink (aus
+  N8 Gateway 0.10.1). Dazu (Keep-Alive fragt
+  Ports nur beim Kernel ab, harmlose Journal-Zeilen werden im Absturzbericht nur gezählt, längere Zeit für „Berechtigungen korrigieren“,
+  Demo-Absturzprotokolle).
+- Doku: *Sicherheit* um „Datenbank-Pflege einmal pro Woche“ ergänzt.
+- Tests: `tests/test_n8_hardening.py` (DB-Pflege), `tests/test_n8_guard.py` (Anfragen ohne Längenangabe).
+- Gepflegt werden `dashboard.db` und `aprs.db` – über die offenen Verbindungen des Dashboards.
+
+## [1.24.0] – 2026-12-02
+
+### 🔐 Kommunikation zwischen den N8-Systemen nur noch verschlüsselt
+
+**Bestandsaufnahme – welche Verbindungen es zwischen HBlink4-FreeRadioID und den anderen N8-Systemen gibt**
+- 📰 **Portal-Feed, Abruf** (N8-Portal → HBlink4): war schon Ende-zu-Ende mit dem Sync-Schlüssel verschlüsselt, wurde aber auch über
+  unverschlüsseltes HTTP angenommen.
+- ⚡ **Portal-Feed, Push** (HBlink4 → N8-Portal): Ende-zu-Ende verschlüsselt, das Push-Ziel durfte aber eine `http://`-Adresse sein.
+- ⚖️ **Impressum & Datenschutz** (HBlink4 → N8-Portal): nur `https://` (außer localhost), Weiterleitungen auf `http://` wurden aber gefolgt.
+- 📰 **News-Ticker** (HBlink4 → N8-Portal): erlaubte `http://`.
+- 🛡️ **FreeRadioID-Login** (DMR-Server → freeradioid.net): `https://` als Vorgabe, eine `http://`-Adresse in der Konfiguration wäre aber
+  benutzt worden – der erwartete Anmelde-Hash wäre dann im Klartext gereist.
+- 🔌 **DMR-Server ↔ Dashboard**: Unix-Socket (verlässt den Rechner nicht); per TCP über das Netz ohne Verschlüsselung.
+- 📡 **HomeBrew, OpenBridge, APRS-IS**: Funkprotokolle ohne Verschlüsselung – bewusst **nicht** verändert, damit Repeater, Hotspots und
+  Fremdnetze (FreeDMR, Funkerportal, Kunze-Testserver, APRS-IS) verbunden bleiben.
+
+**Neu: N8 Transport 1.0 (`dashboard/n8_transport.py`, gemeinsamer Baustein für alle N8-Systeme)**
+- **Nur `https://`** für N8-Verbindungen – `http://` nur zu diesem Rechner (localhost, 127.0.0.1, ::1), beim Abruf durch das Portal auch
+  zu Adressen im eigenen Netz (N8 Hotspot, N8 Gateway im LAN). Ein Name gilt nie als „eigenes Netz“, nur eine echte LAN-IP.
+- **Zertifikat wird geprüft**: Zertifikatskette (System-CAs) und Hostname, mindestens **TLS 1.2**.
+- **Keine Herabstufung**: Weiterleitungen von `https://` auf `http://` (oder von localhost ins Internet) werden abgelehnt.
+- **Eingehend**: `request_is_secure()` – HTTPS direkt, über einen Reverse-Proxy mit `X-Forwarded-Proto: https`, oder von diesem Rechner
+  ohne Proxy.
+- Nur Standardbibliothek.
+
+**Umgestellt**
+- `n8feed.py`: Abruf (Portal-Seite) und Push über N8 Transport; ein Push-Ziel mit `http://` wird nicht beliefert (Fehler im Status), der
+  Abruf über HTTP läuft dann weiter. Neuer Parameter `strict` für `Pusher` und `fetch()`.
+- **Portal-Feed nur über HTTPS:** `POST /api/n8/feed` ohne HTTPS (und nicht von diesem Rechner) → **403** „only over HTTPS – enter the
+  address with https:// in the portal“. Das Portal zeigt diesen Grund am Widget. Der Inhalt war und bleibt zusätzlich Ende-zu-Ende verschlüsselt –
+  HTTPS schützt jetzt auch Adresse, Zeit und Größe.
+- `n8_ticker.py` → **N8 Ticker 1.1.0**: nur HTTPS mit Zertifikatsprüfung, `http://`-Portal wird nicht abgefragt.
+- `n8_legal.py` → **N8 Legal 1.2.0**: Abruf über N8 Transport (Zertifikatsprüfung, keine Weiterleitung auf `http://`).
+- `hblink4/freeradioid.py`: FreeRadioID-Login nur über HTTPS mit Zertifikatsprüfung (TLS ≥ 1.2); eine `http://`-Adresse wird
+  abgelehnt (Fehler im Log) und die Vorgabe `https://freeradioid.net/api/adn-login.php` benutzt. Nur `http://localhost` bleibt für Tests erlaubt.
+
+**Neuer Schalter „Nur verschlüsselte N8-Verbindungen“** (`n8.encrypted_only`, Standard **an**)
+- Unter *🌐 Netz, Ports & Domains → 🔐 Verschlüsselung* und *Einstellungen → Dashboard-Zugang*. Ausschalten ist nur ein sichtbarer
+  **Notbehelf** für ein N8-System ohne HTTPS (Portal-Feed und Ticker erlauben dann `http://`). Impressum & Datenschutz und der
+  FreeRadioID-Login bleiben immer bei HTTPS. Jede Änderung steht im Protokoll.
+
+**Neue Übersicht 🔐 Verschlüsselung** (*Admin → 🌐 Netz, Ports & Domains → 🔐 Verschlüsselung*, N8 Kit 1.8.0)
+- Alle Verbindungen auf einen Blick mit Richtung und Ampel: 🟢 verschlüsselt · 🟡 Hinweis · 🔴 wird abgelehnt · ⚪ aus · ℹ️ Funkprotokoll.
+- Gruppen: *Verbindungen zu anderen N8-Systemen*, *Partner & Downloads*, *Auf diesem Server & im Browser* (DMR-Server ↔ Dashboard,
+  HTTPS des Dashboards und der APRS-Kartendomains), *Funkprotokolle*.
+- Zeigt live, ob die letzte Anfrage des Portals über HTTPS kam, ob eine ohne HTTPS abgelehnt wurde und ob der Push klappt.
+- Warnt, wenn DMR-Server und Dashboard per TCP über das Netz verbunden sind (dann nur im eigenen Netz oder über VPN).
+- Neue API: `GET /api/admin/crypto`, `POST /api/admin/crypto/options` (nur Admins). Auch auf dem Handy gut lesbar.
+
+**N8 Kit 1.8.0**
+- `N8Kit.net.view(el, 'crypto', { req })` – dieselbe Ansicht für alle N8-Systeme, mit englischen Texten.
+
+**🧩 Für die anderen N8-Systeme (adn-frn-server, N8 Crosslink, N8 Hotspot, N8 Gateway)**
+- `n8_transport.py` neu dazulegen und `n8feed.py`, `n8_ticker.py`, `n8_legal.py`, `n8-kit.js` aus diesem Repository übernehmen
+  (die Dateien sind gleich in allen Repositorys). Ohne `n8_transport.py` starten die drei Python-Bausteine nicht.
+- Im Portal die Adresse von HBlink4-FreeRadioID mit **`https://`** eintragen (z. B. `https://dmr.die-n8schicht.de`).
+
+**Doku**
+- Handbuch [Sicherheit → Verschlüsselte Verbindungen](docs/de/sicherheit.md) mit Tabelle aller N8-Verbindungen und Screenshots,
+  [Adminbereich → Netz, Ports & Domains](docs/de/adminbereich.md) um 🔐 Verschlüsselung ergänzt.
+- Anleitung in neun Sprachen: neuer Schritt **10. Verbindungen verschlüsseln** mit Bild (Deutsch und Englisch).
+
+**Tests**
+- 41 neue Tests (`tests/test_n8_transport.py`): Adressen, Zertifikatsprüfung, Herabstufung bei Weiterleitung, eingehende Anfragen,
+  Push/Abruf, Ticker, Legal, FreeRadioID, Server-Endpunkte, Schalter, Übersicht, N8 Kit. Insgesamt 468 Tests grün.
 
 ## [1.23.0] – 2026-12-01
 

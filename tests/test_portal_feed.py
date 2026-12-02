@@ -48,7 +48,7 @@ class TestFeed(unittest.TestCase):
         from fastapi.testclient import TestClient
         from dashboard import server
         cls.server = server
-        cls.client = TestClient(server.app)
+        cls.client = TestClient(server.app, base_url="https://testserver")   # 🔐 1.24: Feed nur über HTTPS
 
     def setUp(self):
         self.saved = dict(self.server.dashboard_config.get("portal_feed") or {})
@@ -62,12 +62,12 @@ class TestFeed(unittest.TestCase):
     def test_push_to_the_portal_on_change(self):
         self.server.dashboard_config["portal_feed"] = {"enabled": True, "key": KEY}
         sent = []
-        orig = n8feed.urllib.request.urlopen
-        n8feed.urllib.request.urlopen = lambda rq, timeout=None, context=None: (sent.append(rq), _Answer())[1]
+        orig = n8feed._tr.open
+        n8feed._tr.open = lambda rq, timeout=None, **kw: (sent.append(rq), _Answer())[1]
         try:
             _check_push(self.post, self.server._feed_pusher, "hblink4", KEY, sent)
         finally:
-            n8feed.urllib.request.urlopen = orig
+            n8feed._tr.open = orig
             self.server._feed_pusher.target = None
 
     def test_network_links_across(self):

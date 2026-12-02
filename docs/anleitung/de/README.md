@@ -21,6 +21,7 @@ HBlink4-FreeRadioID ist ein DMR-Server mit FreeRadioID-Anmeldung, Dashboard, Ope
 7. [Eigene Domain mit HTTPS](#7-eigene-domain-mit-https)
 8. [Benutzer anlegen](#8-benutzer-anlegen)
 9. [Aktualisieren](#9-aktualisieren)
+10. [Verbindungen verschlüsseln](#10-verbindungen-verschlüsseln)
 
 ## 1. Installieren
 
@@ -80,6 +81,12 @@ Unter **👥 Benutzer & Zugang → Benutzer** ① legst du weitere Konten an und
 <p align="center"><img src="../img/de/update.webp" alt="Aktualisieren" width="100%"></p>
 
 Unter **🖥️ System → ⬆️ Update** ① siehst du die installierte Version und ob GitHub eine neuere hat ②. **⬆️ Update jetzt installieren** lädt sie, prüft danach die Weboberfläche und stellt bei einem Fehler automatisch die vorherige Version wieder her. Ein Passwort ist dafür nicht nötig.
+
+## 10. Verbindungen verschlüsseln
+
+<p align="center"><img src="../img/de/crypto.webp" alt="Verbindungen verschlüsseln" width="100%"></p>
+
+Unter **🌐 Netz, Ports & Domains → 🔐 Verschlüsselung** ① siehst du auf einen Blick, welche Verbindungen verschlüsselt sind. Der Schalter **Nur verschlüsselte N8-Verbindungen** ② ist ab Werk an: Verbindungen zum N8-Portal und zu den anderen N8-Systemen laufen nur über HTTPS mit geprüftem Zertifikat, `http://` wird abgelehnt. Die Liste ③ zeigt jede Verbindung mit Richtung und Ampel; der Portal-Feed ist zusätzlich mit dem Sync-Schlüssel Ende-zu-Ende verschlüsselt. HomeBrew, OpenBridge und APRS-IS bleiben unverändert, damit Repeater und Fremdnetze verbunden bleiben.
 
 ---
 

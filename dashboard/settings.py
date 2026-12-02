@@ -143,6 +143,9 @@ DASH_FIELDS: List[Field] = [
           "encrypted with the sync key, without IPs"),
     Field("portal_feed.key", "access", "Sync key for the ADN portal page", "password", "",
           "Copy it from the portal (adn-frn-server: 📰 Portal → 🧩 Widgets → 🎲 New key) – at least 24 characters", depends="portal_feed.enabled"),
+    Field("n8.encrypted_only", "access", "Encrypted N8 connections only", "bool", True,
+          "Connections to other N8 systems (portal feed and push, imprint & privacy, news ticker) only over HTTPS with a checked "
+          "certificate – http:// is refused, except to this machine. Off = emergency fallback for a system without HTTPS."),
 
     Field("freeradioid.avatars", "freeradioid", "Show avatars", "bool", True,
           "Images of FreeRadioID-registered IDs, cached in the database"),

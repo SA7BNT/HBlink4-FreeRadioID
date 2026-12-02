@@ -99,7 +99,7 @@ class TestLegal(unittest.TestCase):
         self.assertEqual(len(seen), 1)                                   # viele Besucher, ein Abruf beim Portal
         self.assertTrue(seen[0].endswith("/api/portal/ticker"))
         self.assertIn("N8Kit.ticker(", self.client.get("/dashboard").text)
-        self.assertIn("version: '1.7.0'", self.client.get("/static/n8-kit.js").text)
+        self.assertIn("version: '1.8.0'", self.client.get("/static/n8-kit.js").text)
 
 
 if __name__ == "__main__":
