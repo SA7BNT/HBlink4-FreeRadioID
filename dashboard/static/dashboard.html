@@ -1782,6 +1782,7 @@
         .cc-name { display: flex; align-items: center; gap: 7px; min-width: 0; line-height: 1.2; }
         .cc-name b { font-size: 14.5px; font-weight: 750; letter-spacing: .01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
         .cc-name .rid { flex: none; font-size: 10.5px; padding: 1px 7px; }
+        .cc-name .role-badge { margin-right: 0; }
         .cc-sub { display: flex; align-items: center; gap: 6px; min-width: 0; margin-top: 2px; font-size: 11.5px; color: var(--text-dim); line-height: 18px; }
         .cc-subtext { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; min-width: 0; }
         .cc-chip { flex: none; display: inline-flex; align-items: center; gap: 3px; height: 16px; padding: 0 6px; border-radius: 5px;
@@ -1832,6 +1833,11 @@
         .conn-grid .obp-stream-pill { display: block; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 12px; }
         /* Clickable radio IDs */
         .id-link { cursor: pointer; border-radius: 6px; transition: background .15s ease; }
+        /* 1.27.0: role badges – same look as the N8-Portal and the N8-Client */
+        .role-badge { display: inline-grid; place-items: center; width: 18px; height: 18px; border-radius: 5px; font-size: 11px; line-height: 1; flex: none; margin-right: 5px; vertical-align: -3px; }
+        .role-badge.owner { background: rgba(255, 214, 10, .18); box-shadow: inset 0 0 0 1px rgba(255, 214, 10, .45); }
+        .role-badge.netowner { background: rgba(255, 149, 0, .18); box-shadow: inset 0 0 0 1px rgba(255, 149, 0, .5); }
+        .role-badge.admin { background: rgba(10, 132, 255, .18); box-shadow: inset 0 0 0 1px rgba(10, 132, 255, .45); }
         .id-link:hover, .id-link:focus-visible { background: rgba(var(--accent-rgb), .14); outline: none; }
         td .id-link { display: inline-flex; align-items: center; padding: 1px 4px; margin: -1px -4px; }
         .lh-id .id-link { color: inherit; text-decoration: underline dotted rgba(255,255,255,.3); text-underline-offset: 3px; }
@@ -5055,9 +5061,36 @@ PROTO_VER: ${fd ? 5 : 1}`;
 
         // ---------- Any radio ID: popup with FreeRadioID.net data ----------
         // Clickable ID/callsign wherever a caller shows up (Last Heard, slots, OpenBridge)
+        // 1.27.0: role badges like the FRN stations in the N8-Client and the N8-Portal (👑 owner, 🛡️ admin) – a DMR ID that
+        // belongs to a dashboard account (superadmin → owner, admin → admin). Hotspot/repeater IDs with two extra digits count too.
+        const STATION_BADGE = { owner: ['👑', 'Server owner'], netowner: ['⭐', 'Room owner'], admin: ['🛡️', 'Admin'] };
+        let stationRoles = {};
+        function roleOfId(radioId) {
+            const id = parseInt(radioId, 10);
+            if (!id || id < 1) return '';
+            return stationRoles[id] || (id >= 100000000 ? stationRoles[Math.floor(id / 100)] || '' : '');
+        }
+        function roleBadge(radioId) {
+            const r = roleOfId(radioId), x = STATION_BADGE[r];
+            return x ? `<span class="role-badge ${r}" title="${escapeHtml(x[1])}" aria-label="${escapeHtml(x[1])}">${x[0]}</span>` : '';
+        }
+        async function loadStationRoles() {
+            try {
+                const d = await (await fetch('/api/station-roles')).json();
+                const next = {};
+                Object.entries(d.roles || {}).forEach(([k, v]) => { next[parseInt(k, 10)] = v; });
+                const changed = JSON.stringify(next) !== JSON.stringify(stationRoles);
+                stationRoles = next;
+                if (changed && typeof renderLastHeard === 'function') { try { renderLastHeard(); } catch (e) { } }
+            } catch (e) { }
+        }
+        loadStationRoles();
+        setInterval(loadStationRoles, 120000);
+
         function idLink(radioId, inner) {
             const id = parseInt(radioId, 10);
             if (!id || id < 1) return inner;
+            inner = roleBadge(id) + inner;
             return `<span class="id-link" role="button" tabindex="0" title="Show station info"
                 onclick="event.stopPropagation(); showIdDetails(${id})"
                 onkeydown="if (event.key === 'Enter') showIdDetails(${id})">${inner}</span>`;
@@ -5494,7 +5527,7 @@ PROTO_VER: ${fd ? 5 : 1}`;
             return `<div class="repeater-card conn-card kind-${c.kind} ${c.cls || ''}" ${c.attrs || ''}>
                 <div class="cc-head"${click}>
                     ${c.avatar}
-                    <div class="cc-title"><div class="cc-name"><b>${escapeHtml(c.call)}</b><span class="rid">${escapeHtml(c.id)}</span></div>
+                    <div class="cc-title"><div class="cc-name">${roleBadge(c.id)}<b>${escapeHtml(c.call)}</b><span class="rid">${escapeHtml(c.id)}</span></div>
                         <div class="cc-sub">${c.chips.filter(Boolean).join('')}<span class="cc-subtext">${escapeHtml(c.sub)}</span></div></div>
                     <span class="cc-state ${c.state[0]}" title="${escapeHtml(c.state[2] || '')}"><i></i>${escapeHtml(c.state[1])}</span>
                 </div>

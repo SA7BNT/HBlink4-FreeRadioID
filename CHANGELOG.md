@@ -4,6 +4,22 @@ Alle Versionen von **HBlink4-FreeRadioID** (DMR Die N8schicht), die neueste oben
 Die Nummern folgen [Semantic Versioning](https://semver.org/lang/de/): `MAJOR.MINOR.PATCH`.
 Wie Versionen entstehen, steht in [docs/de/versionen.md](docs/de/versionen.md).
 
+## [1.27.0] – 2026-12-04
+
+### 👑 Abzeichen an den Stationen – wie im N8-Client und im N8-Portal
+
+**Was neu ist**
+- Stationen, deren **DMR-ID zu einem Dashboard-Konto** gehört, tragen vor dem Rufzeichen ein Abzeichen: 👑 *Server owner* (gelb)
+  für den Superadmin, 🛡️ *Admin* (blau) für Admins. Dieselben Zeichen und Farben wie an den FRN-Stationen im N8-Client (ab 1.35.0)
+  und im N8-Portal (ab 2.77.0, dort zusätzlich ⭐ *Room owner*).
+- Zu sehen in **Last Heard**, in den **Zeitschlitzen**, bei den **verbundenen Repeatern/Hotspots** (9-stellige IDs mit zwei
+  angehängten Ziffern zählen zur 7-stelligen DMR-ID) und überall, wo eine ID anklickbar ist.
+- Benutzer ohne Admin-Rolle und **gesperrte Konten** bekommen keins. Die DMR-ID trägst du unter 👥 *Users* ein.
+
+**Technik**
+- `AuthStore.station_roles()`, öffentliche API `GET /api/station-roles` (nur DMR-ID → Abzeichen, keine Kontonamen); das Dashboard
+  lädt sie beim Start und alle 2 Minuten. Test `TestStationRoles`.
+
 ## [1.26.0] – 2026-12-02
 
 ### 🆘 Notzugang vom Portal

@@ -2810,6 +2810,13 @@ async def get_streams(request: Request):
     return view_for(current_user(request), {"streams": list(state.streams.values())})
 
 
+@app.get("/api/station-roles")
+async def get_station_roles():
+    """1.27.0: badges for stations – DMR ID of a dashboard account → owner (superadmin) or admin. Public like the
+    station list: only the ID and the badge, no account names."""
+    return {"roles": {str(k): v for k, v in state.auth.station_roles().items()}}
+
+
 @app.get("/api/last-heard")
 async def get_last_heard(request: Request):
     """Last heard stations – the same list the dashboard shows (used by HobbyRadioPortal, plugin "dmr")."""

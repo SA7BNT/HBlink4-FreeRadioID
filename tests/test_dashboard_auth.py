@@ -173,3 +173,17 @@ class TestApi(unittest.TestCase):
 
 if __name__ == '__main__':
     unittest.main()
+
+
+class TestStationRoles(unittest.TestCase):
+    """1.27.0: role badges for DMR IDs of dashboard accounts (same badges as N8-Client and N8-Portal)."""
+
+    def test_roles(self):
+        s = store()
+        _, boss = s.login("boss", "SuperSecret1")
+        s._x("UPDATE users SET dmr_id=2631234 WHERE role='superadmin'")    # the superadmin is managed in config.json
+        uid = s.create_user(boss, "mod", "ModSecret123", "admin", dmr_id=2639999)["id"]
+        s.create_user(boss, "plain", "UserSecret123", "user", dmr_id=2638888)
+        self.assertEqual(s.station_roles(), {2631234: "owner", 2639999: "admin"})
+        s.update_user(boss, uid, {"disabled": True})
+        self.assertEqual(s.station_roles(), {2631234: "owner"})

@@ -328,6 +328,20 @@ class AuthStore:
             raise AuthError("User not found.")
         return self.public_user(rows[0])
 
+    def station_roles(self) -> Dict[int, str]:
+        """1.27.0: DMR ID → badge of its dashboard account – 'owner' (superadmin) or 'admin'. Same badges as the FRN
+        stations in the N8-Client and in the N8-Portal (👑 owner, 🛡️ admin); plain users and disabled accounts get none."""
+        out: Dict[int, str] = {}
+        for r in self._q("SELECT role, dmr_id FROM users WHERE dmr_id IS NOT NULL AND disabled=0 AND role IN ('superadmin','admin')"):
+            try:
+                rid = int(r["dmr_id"])
+            except (TypeError, ValueError):
+                continue
+            role = "owner" if r["role"] == "superadmin" else "admin"
+            if out.get(rid) != "owner":
+                out[rid] = role
+        return out
+
     def list_users(self) -> List[Dict[str, Any]]:
         order = "CASE role WHEN 'superadmin' THEN 0 WHEN 'admin' THEN 1 ELSE 2 END, username COLLATE NOCASE"
         return [self.public_user(r) for r in self._q(f"SELECT * FROM users ORDER BY {order}")]

@@ -29,6 +29,12 @@ Im Adminbereich stellst du **Dashboard und DMR-Server** ein, ohne SSH und ohne C
 | **User** | sieht das Dashboard, auch wenn es nicht öffentlich ist; keine IP-Adressen und Ports |
 | nicht angemeldet | sieht das öffentliche Dashboard ohne IP-Adressen und Ports |
 
+**Abzeichen an den Stationen (ab 1.27.0):** Hat ein Konto eine **DMR-ID**, trägt diese Station im Dashboard ein Abzeichen vor dem
+Rufzeichen – 👑 *Server owner* (gelb) für den Superadmin, 🛡️ *Admin* (blau) für Admins. Es sind dieselben Abzeichen wie an den
+FRN-Stationen im N8-Client und im N8-Portal. Sie erscheinen in Last Heard, in den Zeitschlitzen, bei den verbundenen Repeatern/Hotspots
+(auch deren 9-stellige ID mit zwei angehängten Ziffern) und überall, wo eine ID anklickbar ist. Benutzer ohne Admin-Rolle und gesperrte
+Konten bekommen keins. Die Liste liefert `GET /api/station-roles` (nur DMR-ID und Abzeichen, keine Kontonamen).
+
 **Nur für Admins:** IP-Adressen und Ports von Repeatern, Hotspots, Outbound-Links und OpenBridge-Trunks, also Gegenstelle, Port der Gegenstelle und unser lokaler Port. Der Server entfernt sie, bevor Daten an Nicht-Admins gehen; sie werden also nicht nur im Browser ausgeblendet. Nicht-Admins sehen an diesen Stellen **🔒 hidden**.
 
 ## 👥 Users
