@@ -307,7 +307,7 @@ canvas.fall { position: absolute; inset: 0; width: 100%; height: 100%; }
     .lcd-callsign { font-size: 17px; } .lcd-who .avatar { --size: 32px; }
     .lcd-slot.idle { grid-template-columns: 44px minmax(0, 1fr); grid-template-areas: none; }
     .lcd-bot { flex-wrap: nowrap; white-space: nowrap; overflow: hidden; }
-    .lcd-last { max-height: 1.6em; }
+    .lcd-last { max-height: 2.4em; }
     .leds { gap: 8px; } .led { font-size: 9.5px; letter-spacing: .08em; }
     .radio-model { font-size: 10.5px; letter-spacing: .1em; }
 }
