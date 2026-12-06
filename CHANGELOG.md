@@ -4,6 +4,20 @@ Alle Versionen von **HBlink4-FreeRadioID** (DMR Die N8schicht), die neueste oben
 Die Nummern folgen [Semantic Versioning](https://semver.org/lang/de/): `MAJOR.MINOR.PATCH`.
 Wie Versionen entstehen, steht in [docs/de/versionen.md](docs/de/versionen.md).
 
+## [1.29.1] – 2026-12-06
+
+### 🧰 N8 Guard 1.2.1 – Pfade ohne Rücksicht auf Groß-/Kleinschreibung
+
+**Was neu ist**
+- `n8_guard.py` ist jetzt **1.2.1** und wieder dieselbe Datei wie im Portal (adn-frn-server 2.79.0), im N8-HotSpot (3.5.2) und
+  in den anderen N8-Systemen.
+- Die Pfade mit größerer Grenze (`big=…`, seit 1.2) gelten jetzt **ohne Rücksicht auf Groß-/Kleinschreibung**. Das Portal braucht
+  das für ActiveSync und EWS (`/Microsoft-Server-ActiveSync`, `/EWS/Exchange.asmx`); für HBlink4-FreeRadioID ändert sich an den Grenzen nichts.
+
+**Technik**
+- Test: `test_big_body_prefix_ignores_case` (`tests/test_n8_guard.py`).
+- Doku: [Sicherheit → N8 Guard](docs/de/sicherheit.md).
+
 ## [1.29.0] – 2026-12-06
 
 ### 🛡️ Härtung wie im N8-HotSpot – strenge Content-Security-Policy, WebSocket nur von der eigenen Seite
