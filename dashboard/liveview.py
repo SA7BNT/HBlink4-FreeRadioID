@@ -92,7 +92,7 @@ PRESETS: Dict[str, List[Dict[str, Any]]] = {
     ],
     "tablet": [
         _p("standard", "Hotspot", "Radio and display on the left, connected stations on the right",
-           {"radio": [0, 0, 7, 13], "viz": [0, 13, 7, 11], "linked": [7, 0, 5, 24]}),
+           {"radio": [0, 0, 7, 15], "viz": [0, 15, 7, 9], "linked": [7, 0, 5, 24]}),
         _p("stations", "Stations", "Stations on the left, radio and display on the right",
            {"stations": [0, 0, 4, 24], "radio": [4, 0, 8, 13], "viz": [4, 13, 8, 11]}),
         _p("systems", "Systems", "Radio on top, systems and last heard below",

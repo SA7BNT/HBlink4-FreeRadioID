@@ -279,6 +279,14 @@ class TestStaticFiles(unittest.TestCase):
         de = (self.ROOT / "i18n-dashboard.js").read_text(encoding="utf-8")
         self.assertIn('"Connected": "Verbunden"', de)
 
+    def test_live_view_fits_the_window_with_footer(self):
+        """1.31.0: the grid height leaves room for the footer, so a 1080p browser shows everything without scrolling."""
+        js = (self.ROOT / "n8-live.js").read_text(encoding="utf-8")
+        self.assertIn("$('siteFooter')", js)
+        self.assertIn("document.documentElement.scrollHeight - innerHeight", js)
+        css = (self.ROOT / "n8-live.css").read_text(encoding="utf-8")
+        self.assertIn("body.lv-on .site-footer", css)
+
     def test_dashboard_loads_the_live_view(self):
         html = (self.ROOT / "dashboard.html").read_text(encoding="utf-8")
         self.assertIn('/static/n8-live.js', html)

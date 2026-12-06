@@ -4,6 +4,26 @@ Alle Versionen von **HBlink4-FreeRadioID** (DMR Die N8schicht), die neueste oben
 Die Nummern folgen [Semantic Versioning](https://semver.org/lang/de/): `MAJOR.MINOR.PATCH`.
 Wie Versionen entstehen, steht in [docs/de/versionen.md](docs/de/versionen.md).
 
+## [1.31.0] – 2026-12-06
+
+### 📐 Live-Ansicht schlanker – 1080p ohne Scrollen
+
+**Was neu ist**
+- Die Live-Ansicht passt jetzt in einem Browser auf einem **1080p-Bildschirm** (sichtbar etwa 1920 × 950) **ganz ohne Scrollen**
+  ins Fenster. Bisher war die Seite dort rund 76 Pixel zu hoch, weil die Fußzeile unter dem Raster hing.
+- Das Raster rechnet die **Fußzeile mit ein** und gleicht übrige Ränder automatisch aus; die Fußzeile ist in der Live-Ansicht schmaler.
+- **Schlanker:** weniger Abstand unter der Statusleiste, Blöcke mit 10 statt 12 Pixel Abstand, kleinere Innenabstände,
+  **Stationen** und **Verbunden** mit flacheren Zeilen (Avatar 32 statt 38 Pixel), die Zeile **Zuletzt** im Funkgerät immer einzeilig.
+- Kleine Fenster bleiben lesbar: Bei sehr niedrigen Fenstern (unter etwa 650 Pixel Höhe, bzw. unter 1500 Pixel Breite etwas früher)
+  hält das Raster eine Mindesthöhe und die Seite scrollt, statt das Funkgerät abzuschneiden. Tablet-Vorlage *Hotspot*: Funkgerät
+  15 statt 13 Zeilen hoch; am Handy hochkant etwas höhere Zeilen, damit beide Zeitschlitze ganz zu sehen sind.
+
+**Technik**
+- `n8-live.js` `size()`: Höhe = Fenster − Rasteroberkante − Fußzeile, danach Ausgleich über `scrollHeight`; Mindestzeilenhöhe je
+  Geräteklasse (Desktop 17 bzw. 20 Pixel unter 1500 Pixel Breite, Tablet 18, Handy hochkant 30, quer 13).
+- `n8-live.css`: `body.lv-on .site-footer`, `body.lv-on #tabLive`, schmalere `.lv-card`/`.lv-head`/`.st-row`/`.lk-row`.
+- Test `test_live_view_fits_the_window_with_footer`. Doku: [docs/de/dashboard.md](docs/de/dashboard.md#-live-ansicht--wie-der-n8-hotspot-seit-1280) mit Screenshot bei 1920 × 950.
+
 ## [1.30.0] – 2026-12-06
 
 ### 📡 Verbundene Stationen statt Ereignisse in der Live-Ansicht

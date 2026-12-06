@@ -67,6 +67,11 @@ Nach dem Login wird **⚙️ Admin** ein eigener Menüpunkt (gestrichelt umrande
 Die Live-Ansicht füllt das Fenster: ein Raster aus **12 Spalten × 24 Zeilen**, in dem **Blöcke** stehen. Ab Werk (Vorlage
 **Hotspot**) sind das links die **👥 Stationen**, in der Mitte das **📻 Funkgerät** mit der **📊 Anzeige** darunter und rechts die
 **📡 Verbunden** – die verbundenen Stationen, sortiert (seit 1.30.0; vorher standen hier die Ereignisse). Es gibt keine Scrollleiste für die Seite – jeder Block scrollt in sich.
+Seit **1.31.0** ist die Fußzeile mit eingerechnet und Abstände, Stationszeilen und die Zeile *Zuletzt* sind schlanker: In einem
+Browser auf einem **1080p-Bildschirm** (1920 × 1080, sichtbar etwa 1920 × 950) passt die ganze Seite ohne Scrollen ins Fenster.
+Erst bei sehr niedrigen Fenstern (unter etwa 650 Pixel Höhe) scrollt die Seite, damit das Funkgerät lesbar bleibt.
+
+<p align="center"><img src="../images/live-1080p.png" alt="Live-Ansicht bei 1920 × 950 ohne Scrollen" width="95%"></p>
 
 | Block | Was er zeigt |
 |---|---|

@@ -54,9 +54,16 @@ const N8Live = (() => {
     function size() {
         const g = $('lvGrid'); if (!g || !g.offsetParent) return;
         const top = g.getBoundingClientRect().top + scrollY;
-        const row = { desktop: 20, tablet: 20, portrait: 27, landscape: 13 }[L.cls] || 20;
-        const gap = parseFloat(getComputedStyle(g).rowGap) || 12;
-        g.style.setProperty('--lv-h', Math.round(Math.max(24 * row + 23 * gap, innerHeight - top - 14)) + 'px');
+        // 1.31.0: the footer counts too – the whole page fits the window (1080p without scrolling)
+        const row = { desktop: innerWidth < 1500 ? 20 : 17, tablet: 18, portrait: 30, landscape: 13 }[L.cls] || 16;
+        const gs = getComputedStyle(g), gap = parseFloat(gs.rowGap) || 10, mb = parseFloat(gs.marginBottom) || 0;
+        const ft = $('siteFooter'), fs = ft && ft.offsetParent ? getComputedStyle(ft) : null;
+        const foot = fs ? ft.offsetHeight + parseFloat(fs.marginTop) + parseFloat(fs.marginBottom) : 0;
+        const min = 24 * row + 23 * gap;
+        let h = Math.floor(Math.max(min, innerHeight - top - mb - foot));
+        g.style.setProperty('--lv-h', h + 'px');
+        const over = document.documentElement.scrollHeight - innerHeight;          // body padding and the like
+        if (over > 0 && h > min) g.style.setProperty('--lv-h', Math.max(min, h - over) + 'px');
     }
     let rsT = 0;
     addEventListener('resize', () => { clearTimeout(rsT); rsT = setTimeout(() => { const c = classNow(); if (c !== L.cls) layout(); else { size(); drawViz(); } }, 120); });
@@ -428,7 +435,7 @@ const N8Live = (() => {
             const id = Number(u.radio_id), net = lhNet(u), on = !!u.active, cs = u.callsign || '', ta = u.talker_alias || '';
             const tg = u.call_type === 'private' ? `→ ${u.talkgroup}` : `TG ${u.talkgroup}${tgName(u.talkgroup) ? ' ' + tgName(u.talkgroup) : ''}`;
             return `<div class="st-row ${on ? 'on ' + (net ? 'net' : 'rf') : ''}" role="button" tabindex="0" data-click="showIdDetails" data-enter="showIdDetails" data-args="[${Number(id) || 0}]">
-                ${avatarHtml(id, cs || ta, 38)}<span class="st-dot ${on ? 'live' : net ? 'net' : 'rf'}"></span>
+                ${avatarHtml(id, cs || ta, 32)}<span class="st-dot ${on ? 'live' : net ? 'net' : 'rf'}"></span>
                 <div class="st-main"><div class="st-l1">${roleBadge(id)}<b translate="no">${esc(cs || ta || id)}</b>${fridTag(u.frid)}<small translate="no">${esc(ta && ta !== cs ? ta : '')}</small></div>
                     <div class="st-l2" translate="no">${esc(tg)}</div>
                     <div class="st-l3" translate="no">via ${esc(lhSource(u))} · TS${esc(u.slot)}</div></div>
