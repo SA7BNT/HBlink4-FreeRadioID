@@ -457,7 +457,7 @@ const N8Live = (() => {
         const items = [];
         for (const o of obps()) if (obpUpOf(o)) items.push({ g: 'bridge', name: o.connection_name, l2: o.description || o.protocol || 'OpenBridge',
             l3: o.all_talkgroups ? 'All talkgroups' : '', since: o.connected_at, on: act.some(s => s.connection_type === 'openbridge' && s.connection_name === o.connection_name), kind: 'OpenBridge' });
-        for (const o of list(state.outbounds)) if (o.status === 'connected') items.push({ g: 'bridge', name: o.connection_name, l2: 'Outbound link', l3: tgLine(o),
+        for (const o of list(state.outbounds)) if (o.status === 'connected') items.push({ g: 'bridge', name: o.connection_name, l2: T('Outbound link'), l3: tgLine(o),
             since: o.connected_at, on: act.some(s => s.connection_type === 'outbound' && s.connection_name === o.connection_name), kind: 'Link' });
         for (const r of repList()) {
             if (r.status !== 'connected') continue;

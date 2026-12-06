@@ -66,14 +66,15 @@ Nach dem Login wird **⚙️ Admin** ein eigener Menüpunkt (gestrichelt umrande
 
 Die Live-Ansicht füllt das Fenster: ein Raster aus **12 Spalten × 24 Zeilen**, in dem **Blöcke** stehen. Ab Werk (Vorlage
 **Hotspot**) sind das links die **👥 Stationen**, in der Mitte das **📻 Funkgerät** mit der **📊 Anzeige** darunter und rechts die
-**💬 Ereignisse**. Es gibt keine Scrollleiste für die Seite – jeder Block scrollt in sich.
+**📡 Verbunden** – die verbundenen Stationen, sortiert (seit 1.30.0; vorher standen hier die Ereignisse). Es gibt keine Scrollleiste für die Seite – jeder Block scrollt in sich.
 
 | Block | Was er zeigt |
 |---|---|
 | 📻 **Funkgerät** | Gehäuse mit LEDs und einem **Display** pro Zeitschlitz: wer gerade spricht (Rufzeichen, Name, Talkgroup, Dauer, Quelle), sonst *Bereit*. Darunter die Zeile **Zuletzt** (letzte Station), eine Infozeile (Verbindungen, OpenBridge, Version) und die Leiste **Heute** mit Gesprächen, Sprechzeit, Stationen und Talkgroups. |
 | 📊 **Anzeige** | wählbar: **Wasserfall** (beide Zeitschlitze der letzten zwei Minuten, lokal magenta, Netz rot), **Aktivität** (gleichzeitige Gespräche der letzten fünf Minuten), **Talkgroups heute** (nach Sprechzeit) oder **Letzte Durchgänge** (Dauer, lokal und Netz farbig) |
 | 👥 **Stationen** | wer gehört wurde, mit Talkgroup-Chips, Filter **Alle / Lokal / Netz** und den Talkgroups des Tages; ein Klick öffnet die [Stationsinfo](#stationsinfo-zu-jeder-dmr-id) |
-| 💬 **Ereignisse** | jedes Gespräch als Sprechblase (Rufzeichen, TG, Dauer), dazu Systeme, die sich verbinden oder trennen, und Statuswechsel des DMR-Servers |
+| 📡 **Verbunden** *(seit 1.30.0)* | alle verbundenen Stationen, sortiert und gruppiert: zuerst **↔️ Bridges** (OpenBridge-Trunks, ausgehende Links und Netzwerk-Peers), dann **📶 Repeater**, **📱 Hotspots**, **📲 Apps** und zum Schluss **❔ Sonstige**; in jeder Gruppe nach Rufzeichen. Jede Zeile zeigt Standort bzw. Software, die Talkgroups pro Zeitschlitz und wie lange die Station schon verbunden ist; wer gerade sendet, leuchtet. Filter oben: Alle / ↔️ / 📶 / 📱 / 📲. Ein Klick öffnet die Detailansicht des Repeaters bzw. den Tab OpenBridge. |
+| 💬 **Ereignisse** *(nur noch zum Hinzufügen)* | jedes Gespräch als Sprechblase (Rufzeichen, TG, Dauer), dazu Systeme, die sich verbinden oder trennen, und Statuswechsel des DMR-Servers |
 | 🕘 **Zuletzt gehört** (Last Heard) | die bekannte Tabelle mit DMR-ID, Rufzeichen, Quelle, Zeitschlitz und Ziel; Umschalter **Alle / 🎙️ On air** |
 | 🔌 **Verbundene Systeme** | die [Karten](#-verbundene-systeme) aller Repeater, Hotspots, Apps, OpenBridge-Trunks und Links |
 | 📈 **Kennzahlen** | die [Statistik-Kacheln](#statistik) |
@@ -89,8 +90,10 @@ eine eigene Anordnung, die der Admin unter [🧩 Live-Ansicht](adminbereich.md#-
   <img src="../images/dashboard-mobile.png" alt="Live-Ansicht am Smartphone" width="24%">
 </p>
 
-Andere Vorlagen, etwa **Leitstelle** (Kennzahlen oben, darunter Stationen, Funkgerät, Systeme und Ereignisse) oder **Cockpit**
-(großes Funkgerät mit Anzeige, Ereignisse rechts – hier im Design *Röhre & Holz* mit der Anzeige *Aktivität*):
+<p align="center"><img src="../images/live-verbunden.png" alt="Block Verbunden: Bridges, Repeater, Hotspots, Apps" width="40%"></p>
+
+Andere Vorlagen, etwa **Leitstelle** (Kennzahlen oben, darunter Stationen, Funkgerät, Systeme und verbundene Stationen) oder **Cockpit**
+(großes Funkgerät mit Anzeige, verbundene Stationen rechts – hier im Design *Röhre & Holz* mit der Anzeige *Aktivität*):
 
 <p align="center">
   <img src="../images/live-leitstelle.png" alt="Vorlage Leitstelle" width="49%">
@@ -120,7 +123,7 @@ Die frühere Ansicht gibt es weiter: Vorlage **Klassisch** = Kennzahlen, Last He
 
 Im Menü der Kopfzeile wählst du zwischen bis zu sechs Ansichten:
 
-- **🎙️ Live**: alles, was gerade passiert – als [Funkgerät mit Stationen und Ereignissen](#-live-ansicht--wie-der-n8-hotspot-seit-1280), die Blöcke stellt der Admin ein. Diese Ansicht ist der Start.
+- **🎙️ Live**: alles, was gerade passiert – als [Funkgerät mit Stationen und verbundenen Stationen](#-live-ansicht--wie-der-n8-hotspot-seit-1280), die Blöcke stellt der Admin ein. Diese Ansicht ist der Start.
 - **📈 Statistics**: die [Talkgroup-Statistik](#-talkgroup-statistik). Die Zahl am Tab gibt an, wie viele Talkgroups heute aktiv waren.
 - **↔️ OpenBridge** (am Smartphone „OBP“): [die Trunks im Detail](#️-openbridge--die-trunks-im-detail). Die Zahl am Tab zeigt aktive und eingerichtete Trunks. Der Tab erscheint nur, wenn ein Trunk eingerichtet ist.
 - **🗂️ Talkgroups** (am Smartphone „TGs“): [das Talkgroup-Verzeichnis](#️-talkgroups--das-verzeichnis) mit Suche.

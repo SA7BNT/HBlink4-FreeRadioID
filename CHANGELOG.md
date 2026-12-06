@@ -4,6 +4,31 @@ Alle Versionen von **HBlink4-FreeRadioID** (DMR Die N8schicht), die neueste oben
 Die Nummern folgen [Semantic Versioning](https://semver.org/lang/de/): `MAJOR.MINOR.PATCH`.
 Wie Versionen entstehen, steht in [docs/de/versionen.md](docs/de/versionen.md).
 
+## [1.30.0] – 2026-12-06
+
+### 📡 Verbundene Stationen statt Ereignisse in der Live-Ansicht
+
+**Was neu ist**
+- Rechts in der Live-Ansicht steht jetzt der Block **📡 Verbunden**: alle verbundenen Stationen als sortierte Liste – zuerst
+  **↔️ Bridges** (OpenBridge-Trunks, ausgehende Links und Netzwerk-Peers), dann **📶 Repeater**, **📱 Hotspots**, **📲 Apps** und
+  zum Schluss **❔ Sonstige**. Jede Gruppe hat eine Überschrift mit Anzahl und eine eigene Farbe; innerhalb der Gruppe geht es nach Rufzeichen.
+- Jede Zeile zeigt Rufzeichen, Standort oder Software (z. B. Z3DMR), die Talkgroups pro Zeitschlitz, das FreeRadioID-Abzeichen,
+  das 👑/🛡️-Abzeichen und **wie lange die Station schon verbunden ist**. Wer gerade sendet oder Verkehr bekommt, leuchtet.
+- Filter oben: **Alle / ↔️ / 📶 / 📱 / 📲**. Ein Klick öffnet die Detailansicht des Repeaters bzw. den Tab **OpenBridge**.
+- **Die Ereignisse sind aus allen Vorlagen verschwunden.** In den Vorlagen *Hotspot*, *Leitstelle*, *Cockpit* (Desktop),
+  *Hotspot* (Tablet) und *Hotspot* (Handy quer) steht an ihrer Stelle **Verbunden**; die Tablet-Vorlage *Systeme* zeigt stattdessen
+  *Zuletzt gehört*, die Handy-Vorlage *Hörer* heißt jetzt *Verbunden*. Wer die Ereignisse doch möchte, holt sie unter
+  Admin → 🧩 Live-Ansicht mit **Block hinzufügen** zurück.
+- **Gespeicherte eigene Anordnungen bleiben unverändert.** Wer schon eine eigene Anordnung mit Ereignissen gespeichert hat, tauscht
+  sie im Block-Menü gegen *Verbunden* oder nimmt die Vorlage neu.
+
+**Technik**
+- `dashboard/liveview.py`: neuer Block `linked`, Vorlagen umgestellt. `n8-live.js`: `renderLinked()` (Gruppen `bridge`, `repeater`,
+  `hotspot`, `app`, `other`, Daten aus `state.openbridges`, `state.outbounds`, `state.repeaters`, laufende Gespräche aus `state.streams`);
+  Stile `.lk-*` in `n8-live.css`; deutsche Texte in `i18n-dashboard.js`.
+- Tests: 2 neue in `tests/test_liveview.py` (keine Vorlage mit Ereignissen, Reihenfolge der Gruppen). Doku: [docs/de/dashboard.md](docs/de/dashboard.md#-live-ansicht--wie-der-n8-hotspot-seit-1280),
+  [docs/de/adminbereich.md](docs/de/adminbereich.md#-live-ansicht-seit-1280).
+
 ## [1.29.1] – 2026-12-06
 
 ### 🧰 N8 Guard 1.2.1 – Pfade ohne Rücksicht auf Groß-/Kleinschreibung

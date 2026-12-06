@@ -247,7 +247,7 @@ zeigt und wo sie stehen – genauso wie das Layout im **N8 Client**.
 Geräteklasse hat ihre eigene Anordnung; ein Punkt am Reiter zeigt, dass sie vom Standard abweicht.
 
 **2. Vorlage nehmen.** **Vorlagen** zeigt fertige Anordnungen als Miniatur – am Desktop *Hotspot*, *Leitstelle*, *Cockpit*,
-*Systeme* und *Klassisch*, am Handy hochkant z. B. *Hörer* (Funkgerät + Ereignisse als Chat).
+*Systeme* und *Klassisch*, am Handy hochkant z. B. *Verbunden* (Funkgerät + verbundene Stationen). Seit 1.30.0 kommen die **Ereignisse** in keiner Vorlage mehr vor; an ihrer Stelle steht der Block **📡 Verbunden**. Wer sie trotzdem möchte, holt sie mit **Block hinzufügen** zurück.
 
 <p align="center"><img src="../images/admin-liveview-vorlagen.png" alt="Vorlagen" width="80%"></p>
 
