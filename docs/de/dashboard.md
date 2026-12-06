@@ -16,6 +16,10 @@
 
 Das Dashboard zeigt live, was auf dem DMR-Server passiert. Es ist für Desktop und Smartphone gebaut; auf dem Handy rücken die Spalten zusammen und unwichtige Spalten verschwinden.
 
+Seit **1.28.0** sieht der Tab **🎙️ Live** aus wie das Dashboard des **N8-HotSpot**: ein Funkgerät mit Display, daneben die
+Stationen und die Gespräche als Sprechblasen. Welche Blöcke wo stehen, legt der Admin wie im **N8 Client** fest – getrennt für
+Desktop, Tablet und Smartphone ([🧩 Live-Ansicht](#-live-ansicht--wie-der-n8-hotspot-seit-1280)).
+
 ## Kopfzeile mit Menü und Statusleiste
 
 <p align="center"><img src="../images/header-desktop.png" alt="Kopfzeile mit Menü und Statusleiste" width="95%"></p>
@@ -56,6 +60,55 @@ Nach dem Login wird **⚙️ Admin** ein eigener Menüpunkt (gestrichelt umrande
 | **APRS online · n stations** | nur bei eingeschaltetem APRS: Server läuft, Zahl der Stationen der letzten Stunde (alle 60 s aktualisiert) |
 | **🔇 / 🔊 Notifications** (rechts) | Töne bei Verbindungen und Gesprächen an/aus |
 
+## 🧩 Live-Ansicht – wie der N8-HotSpot (seit 1.28.0)
+
+<p align="center"><img src="../images/dashboard-desktop.png" alt="Live-Ansicht mit Vorlage Hotspot" width="95%"></p>
+
+Die Live-Ansicht füllt das Fenster: ein Raster aus **12 Spalten × 24 Zeilen**, in dem **Blöcke** stehen. Ab Werk (Vorlage
+**Hotspot**) sind das links die **👥 Stationen**, in der Mitte das **📻 Funkgerät** mit der **📊 Anzeige** darunter und rechts die
+**💬 Ereignisse**. Es gibt keine Scrollleiste für die Seite – jeder Block scrollt in sich.
+
+| Block | Was er zeigt |
+|---|---|
+| 📻 **Funkgerät** | Gehäuse mit LEDs und einem **Display** pro Zeitschlitz: wer gerade spricht (Rufzeichen, Name, Talkgroup, Dauer, Quelle), sonst *Bereit*. Darunter die Zeile **Zuletzt** (letzte Station), eine Infozeile (Verbindungen, OpenBridge, Version) und die Leiste **Heute** mit Gesprächen, Sprechzeit, Stationen und Talkgroups. |
+| 📊 **Anzeige** | wählbar: **Wasserfall** (beide Zeitschlitze der letzten zwei Minuten, lokal magenta, Netz rot), **Aktivität** (gleichzeitige Gespräche der letzten fünf Minuten), **Talkgroups heute** (nach Sprechzeit) oder **Letzte Durchgänge** (Dauer, lokal und Netz farbig) |
+| 👥 **Stationen** | wer gehört wurde, mit Talkgroup-Chips, Filter **Alle / Lokal / Netz** und den Talkgroups des Tages; ein Klick öffnet die [Stationsinfo](#stationsinfo-zu-jeder-dmr-id) |
+| 💬 **Ereignisse** | jedes Gespräch als Sprechblase (Rufzeichen, TG, Dauer), dazu Systeme, die sich verbinden oder trennen, und Statuswechsel des DMR-Servers |
+| 🕘 **Zuletzt gehört** (Last Heard) | die bekannte Tabelle mit DMR-ID, Rufzeichen, Quelle, Zeitschlitz und Ziel; Umschalter **Alle / 🎙️ On air** |
+| 🔌 **Verbundene Systeme** | die [Karten](#-verbundene-systeme) aller Repeater, Hotspots, Apps, OpenBridge-Trunks und Links |
+| 📈 **Kennzahlen** | die [Statistik-Kacheln](#statistik) |
+| 📜 **Server-Protokoll** | das Ereignisprotokoll in Textform |
+
+**Je Gerät eine eigene Anordnung.** Das Dashboard erkennt die Geräteklasse an der Fenstergröße: **🖥️ Desktop** (ab 1200 Pixel
+Breite), **📱 Tablet**, **📱 Handy hochkant** und **📱 Handy quer** (kürzere Seite bis 600 Pixel). Für jede Klasse gibt es
+eine eigene Anordnung, die der Admin unter [🧩 Live-Ansicht](adminbereich.md#-live-ansicht-seit-1280) einstellt.
+
+<p align="center">
+  <img src="../images/live-tablet.png" alt="Live-Ansicht am Tablet" width="58%">
+  &nbsp;
+  <img src="../images/dashboard-mobile.png" alt="Live-Ansicht am Smartphone" width="24%">
+</p>
+
+Andere Vorlagen, etwa **Leitstelle** (Kennzahlen oben, darunter Stationen, Funkgerät, Systeme und Ereignisse) oder **Cockpit**
+(großes Funkgerät mit Anzeige, Ereignisse rechts – hier im Design *Röhre & Holz* mit der Anzeige *Aktivität*):
+
+<p align="center">
+  <img src="../images/live-leitstelle.png" alt="Vorlage Leitstelle" width="49%">
+  <img src="../images/live-cockpit.png" alt="Vorlage Cockpit im Design Röhre und Holz" width="49%">
+</p>
+
+**Design und Anzeige selbst wählen.** Ein Klick auf den Namen des Designs oben am Funkgerät öffnet die Auswahl der sieben
+Gehäuse – **N8 Night**, **Bernstein-LCD**, **Grün-LCD**, **OLED Schwarz**, **Feldfunk Oliv**, **Arktis Weiß** und **Röhre & Holz** –,
+ein Klick auf den Namen der Anzeige die vier Anzeigen. Die Wahl gilt nur in deinem Browser (gespeichert im Browser, nicht auf
+dem Server). Hat der Admin die Besucher-Wahl ausgeschaltet, sieht jeder das eingestellte Design.
+
+<p align="center">
+  <img src="../images/live-design-pick.png" alt="Design wählen" width="49%">
+  <img src="../images/live-anzeigen.png" alt="Die vier Anzeigen" width="49%">
+</p>
+
+Die frühere Ansicht gibt es weiter: Vorlage **Klassisch** = Kennzahlen, Last Heard und verbundene Systeme wie vor 1.28.
+
 ## Statistik
 
 🔌 Verbindungen (Repeater, Hotspots, Outbound-Links und aktive OpenBridge-Trunks) · 🎙️ laufende Gespräche · 📞 Gespräche heute · 🔁 weitergeleitet heute · ⏱️ Sprechzeit heute · ↔️ OpenBridge · 🛡️ FreeRadioID. Die Tageswerte werden um Mitternacht zurückgesetzt. Auf breiten Bildschirmen stehen alle Kacheln in einer Reihe, darunter vier pro Reihe. Am Smartphone stehen sechs gleich große Kacheln in zwei Reihen zu je drei; „weitergeleitet heute“ und die Zusatzzahlen von OpenBridge und FreeRadioID entfallen dort.
@@ -67,7 +120,7 @@ Nach dem Login wird **⚙️ Admin** ein eigener Menüpunkt (gestrichelt umrande
 
 Im Menü der Kopfzeile wählst du zwischen bis zu sechs Ansichten:
 
-- **🎙️ Live**: alles, was gerade passiert, also Statistik, Last Heard und Verbindungen. Diese Ansicht ist der Start.
+- **🎙️ Live**: alles, was gerade passiert – als [Funkgerät mit Stationen und Ereignissen](#-live-ansicht--wie-der-n8-hotspot-seit-1280), die Blöcke stellt der Admin ein. Diese Ansicht ist der Start.
 - **📈 Statistics**: die [Talkgroup-Statistik](#-talkgroup-statistik). Die Zahl am Tab gibt an, wie viele Talkgroups heute aktiv waren.
 - **↔️ OpenBridge** (am Smartphone „OBP“): [die Trunks im Detail](#️-openbridge--die-trunks-im-detail). Die Zahl am Tab zeigt aktive und eingerichtete Trunks. Der Tab erscheint nur, wenn ein Trunk eingerichtet ist.
 - **🗂️ Talkgroups** (am Smartphone „TGs“): [das Talkgroup-Verzeichnis](#️-talkgroups--das-verzeichnis) mit Suche.

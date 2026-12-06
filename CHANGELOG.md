@@ -4,6 +4,46 @@ Alle Versionen von **HBlink4-FreeRadioID** (DMR Die N8schicht), die neueste oben
 Die Nummern folgen [Semantic Versioning](https://semver.org/lang/de/): `MAJOR.MINOR.PATCH`.
 Wie Versionen entstehen, steht in [docs/de/versionen.md](docs/de/versionen.md).
 
+## [1.28.0] – 2026-12-06
+
+### 🧩 Live-Ansicht wie der N8-HotSpot – Blöcke und Anordnung wie im N8 Client
+
+**Was neu ist**
+- Der Tab **🎙️ Live** sieht jetzt aus wie das Dashboard des **N8-HotSpot**: ein **📻 Funkgerät** mit Display pro Zeitschlitz
+  (wer spricht, Name, Talkgroup, Dauer, Quelle, sonst *Bereit*), LEDs, der Zeile **Zuletzt**, einer Infozeile und der
+  Statistik-Leiste **Heute** (Gespräche, Sprechzeit, Stationen, Talkgroups).
+- **Sieben Gehäuse-Designs** wie im HotSpot: N8 Night, Bernstein-LCD, Grün-LCD, OLED Schwarz, Feldfunk Oliv, Arktis Weiß und
+  Röhre & Holz.
+- **📊 Anzeige** unter dem Funkgerät, wählbar: **Wasserfall** (beide Zeitschlitze, zwei Minuten), **Aktivität** (fünf Minuten),
+  **Talkgroups heute** und **Letzte Durchgänge**.
+- **👥 Stationen** mit Talkgroup-Chips, Filter *Alle / Lokal / Netz* und den Talkgroups des Tages; **💬 Ereignisse** zeigen jedes
+  Gespräch als Sprechblase, dazu Systeme, die sich verbinden oder trennen.
+- Die Live-Ansicht füllt das Fenster: ein Raster aus **12 × 24** Feldern, jeder Block scrollt in sich. Die bisherigen Teile –
+  **Kennzahlen**, **Zuletzt gehört**, **Verbundene Systeme** und **Server-Protokoll** – gibt es weiter als Blöcke.
+- Besucher können **Design und Anzeige selbst wählen** (Klick auf den Namen am Funkgerät); die Wahl bleibt in ihrem Browser.
+- **Zuletzt gehört** zeigt jetzt bis zu 30 Einträge mit Dauer; der Umschalter *Alle / 🎙️ On air* sitzt im Kopf des Blocks.
+
+**Neuer Punkt im Adminbereich: 🎨 Darstellung → 🧩 Live-Ansicht**
+- Bedienung wie das Layout im **N8 Client**: je eine Anordnung für **Desktop**, **Tablet**, **Handy hochkant** und **Handy quer**
+  (das Dashboard erkennt die Klasse an der Fenstergröße).
+- **Vorlagen** je Geräteklasse – am Desktop *Hotspot* (Standard), *Leitstelle*, *Cockpit*, *Systeme* und *Klassisch* (wie vor
+  1.28), am Handy u. a. *Hörer*.
+- **Ziehen** zum Verschieben, **auf einen anderen Block ziehen** zum Tauschen, **Griff unten rechts** für die Größe; ein Klick
+  öffnet das Block-Menü mit *Tauschen gegen …*, *Nimmt den Platz ein* und *Block entfernen*; **Block hinzufügen** setzt einen
+  fehlenden Block auf den ersten freien Platz; **Standard** setzt die Geräteklasse zurück.
+- Dazu Standard-**Design** und -**Anzeige**, ob Besucher sie ändern dürfen, und welche Teile das Funkgerät zeigt (LEDs, Zuletzt,
+  Infozeile, Heute).
+
+**Technik**
+- Neu: `dashboard/liveview.py` (Blöcke, Vorlagen, Prüfung `clean_layout()` – keine Überlappung, nichts außerhalb des Rasters,
+  Mindestgrößen), `dashboard/static/n8-live.js` und `n8-live.css`.
+- Neue Einstellungen in SQLite: `live.layout` (nur Geräteklassen, die vom Standard abweichen), `live.skin`, `live.viz`,
+  `live.visitor_choice`, `live.radio.{leds,heard,info,today}`; eigene Prüfungen über `CUSTOM_VALIDATORS` in
+  `hblink4/settings_db.py`. `/api/config` liefert `live` und `live_meta`.
+- Last-Heard-Einträge tragen jetzt `start`, `connection_type` und `duration`; `LAST_HEARD_MAX = 30`.
+- Tests: `tests/test_liveview.py` (28 Tests). Doku: [docs/de/dashboard.md](docs/de/dashboard.md#-live-ansicht--wie-der-n8-hotspot-seit-1280),
+  [docs/de/adminbereich.md](docs/de/adminbereich.md#-live-ansicht-seit-1280), Anleitung Schritt 11.
+
 ## [1.27.0] – 2026-12-04
 
 ### 👑 Abzeichen an den Stationen – wie im N8-Client und im N8-Portal

@@ -236,6 +236,54 @@ und `site.webmanifest` aus dem vollen Icon – unter `dashboard/static/n8logos/i
 
 **↺ N8 standard** stellt Farben und Logo-Größe auf das N8-Design zurück. Hochgeladene Bilder liegen in der Datenbank und sind unter `/branding/logo` und `/branding/favicon` erreichbar. SVG-Dateien mit Skripten oder externen Links werden abgelehnt.
 
+## 🧩 Live-Ansicht (seit 1.28.0)
+
+Unter **🎨 Darstellung → 🧩 Live-Ansicht** stellst du ein, welche Blöcke die [Live-Ansicht](dashboard.md#-live-ansicht--wie-der-n8-hotspot-seit-1280)
+zeigt und wo sie stehen – genauso wie das Layout im **N8 Client**.
+
+<p align="center"><img src="../images/admin-liveview.png" alt="Editor der Live-Ansicht" width="95%"></p>
+
+**1. Gerät wählen.** Oben die Reiter **🖥️ Desktop**, **📱 Tablet**, **📱 Handy hochkant** und **📱 Handy quer**. Jede
+Geräteklasse hat ihre eigene Anordnung; ein Punkt am Reiter zeigt, dass sie vom Standard abweicht.
+
+**2. Vorlage nehmen.** **Vorlagen** zeigt fertige Anordnungen als Miniatur – am Desktop *Hotspot*, *Leitstelle*, *Cockpit*,
+*Systeme* und *Klassisch*, am Handy hochkant z. B. *Hörer* (Funkgerät + Ereignisse als Chat).
+
+<p align="center"><img src="../images/admin-liveview-vorlagen.png" alt="Vorlagen" width="80%"></p>
+
+**3. Blöcke anordnen.** Im Raster (12 × 24, wie das echte Fenster):
+
+| Aktion | So geht's |
+|---|---|
+| **Verschieben** | Block anfassen und ziehen; er rastet ein, ein Rahmen zeigt die neue Stelle (rot = geht nicht, weil belegt). |
+| **Tauschen** | Block auf einen anderen ziehen – beide tauschen die Plätze. |
+| **Größe ändern** | Griff in der unteren rechten Ecke ziehen. Jeder Block hat eine Mindestgröße (das Funkgerät z. B. 4 × 8). |
+| **Block-Menü** | Klick auf einen Block: **Tauschen gegen …** (Plätze tauschen), **Nimmt den Platz ein** (ersetzt einen anderen Block) oder **Block entfernen**. |
+| **Hinzufügen** | **Block hinzufügen** listet alle Blöcke, die noch fehlen; der neue kommt auf den ersten freien Platz, der groß genug ist. |
+| **Standard** | **Standard** setzt die gewählte Geräteklasse auf die Vorlage *Hotspot* zurück. |
+
+<p align="center">
+  <img src="../images/admin-liveview-ziehen.png" alt="Block ziehen" width="49%">
+  <img src="../images/admin-liveview-block.png" alt="Block-Menü" width="49%">
+</p>
+
+**4. Funkgerät & Anzeige.** Darunter wählst du das **Design** des Funkgeräts (sieben Gehäuse wie im N8-HotSpot), die **Anzeige**
+(Wasserfall, Aktivität, Talkgroups heute, Letzte Durchgänge), ob **Besucher dürfen Design und Anzeige ändern** (Standard: an)
+und welche Teile das Funkgerät zeigt: **LEDs**, Zeile **Zuletzt**, **Infozeile** und Statistik-Leiste **Heute**.
+
+<p align="center">
+  <img src="../images/admin-liveview-design.png" alt="Design und Anzeige" width="72%">
+  &nbsp;
+  <img src="../images/admin-liveview-handy.png" alt="Editor für Smartphone hochkant" width="22%">
+</p>
+
+**5. Speichern.** **Live-Ansicht speichern** übernimmt alles sofort für alle Besucher; **Änderungen verwerfen** holt den gespeicherten Stand zurück.
+Gespeichert werden nur Geräteklassen, die vom Standard abweichen. Überlappende Blöcke oder Blöcke außerhalb des Rasters lehnt der
+Server ab.
+
+Die Einstellungen liegen wie alle anderen in SQLite (`live.layout`, `live.skin`, `live.viz`, `live.visitor_choice`,
+`live.radio.*`) und kommen mit ins [💾 Backup](#-backup).
+
 ## 🔗 Links
 
 <p align="center"><img src="../images/admin-links.png" alt="Link-Menü bearbeiten" width="72%"></p>

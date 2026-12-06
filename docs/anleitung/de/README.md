@@ -22,6 +22,7 @@ HBlink4-FreeRadioID ist ein DMR-Server mit FreeRadioID-Anmeldung, Dashboard, Ope
 8. [Benutzer anlegen](#8-benutzer-anlegen)
 9. [Aktualisieren](#9-aktualisieren)
 10. [Verbindungen verschlüsseln](#10-verbindungen-verschlüsseln)
+11. [Live-Ansicht einstellen](#11-live-ansicht-einstellen)
 
 ## 1. Installieren
 
@@ -87,6 +88,14 @@ Unter **🖥️ System → ⬆️ Update** ① siehst du die installierte Versio
 <p align="center"><img src="../img/de/crypto.webp" alt="Verbindungen verschlüsseln" width="100%"></p>
 
 Unter **🌐 Netz, Ports & Domains → 🔐 Verschlüsselung** ① siehst du auf einen Blick, welche Verbindungen verschlüsselt sind. Der Schalter **Nur verschlüsselte N8-Verbindungen** ② ist ab Werk an: Verbindungen zum N8-Portal und zu den anderen N8-Systemen laufen nur über HTTPS mit geprüftem Zertifikat, `http://` wird abgelehnt. Die Liste ③ zeigt jede Verbindung mit Richtung und Ampel; der Portal-Feed ist zusätzlich mit dem Sync-Schlüssel Ende-zu-Ende verschlüsselt. HomeBrew, OpenBridge und APRS-IS bleiben unverändert, damit Repeater und Fremdnetze verbunden bleiben.
+
+## 11. Live-Ansicht einstellen
+
+<p align="center"><img src="../../images/admin-liveview.png" alt="Live-Ansicht einstellen" width="100%"></p>
+
+Unter **🎨 Darstellung → 🧩 Live-Ansicht** wählst du oben das Gerät (Desktop, Tablet, Handy hochkant, Handy quer). Unter **Vorlagen** nimmst du eine fertige Anordnung, zum Beispiel *Hotspot* oder *Cockpit*. Blöcke ziehst du an eine andere Stelle, auf einen anderen Block gezogen tauschen sie die Plätze, mit dem Griff unten rechts änderst du die Größe. Ein Klick auf einen Block öffnet sein Menü. Darunter wählst du Design und Anzeige des Funkgeräts. **Live-Ansicht speichern** übernimmt alles sofort.
+
+<p align="center"><img src="../../images/admin-liveview-ziehen.png" alt="Block ziehen" width="100%"></p>
 
 ---
 
