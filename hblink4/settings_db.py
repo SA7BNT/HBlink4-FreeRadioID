@@ -97,8 +97,14 @@ def _tg_items(value: Any) -> List[Any]:
     return [x for x in re.split(r"[,\s;]+", str(value or "").strip()) if x]
 
 
+# Field kinds that a program adds for itself (the dashboard: "liveview"); kind -> function(field, value)
+CUSTOM_VALIDATORS: Dict[str, Callable[[Field, Any], Any]] = {}
+
+
 def validate(field: Field, value: Any) -> Any:
     k = field.kind
+    if k in CUSTOM_VALIDATORS:
+        return CUSTOM_VALIDATORS[k](field, value)
     if k == "bool":
         if isinstance(value, bool):
             return value

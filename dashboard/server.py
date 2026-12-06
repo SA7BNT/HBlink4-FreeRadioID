@@ -40,6 +40,7 @@ from .avatars import AvatarStore, DEFAULT_URL as FRID_AVATAR_URL
 from .tgstats import TGStats, parse_names as _parse_tg_names, RANGES as TG_RANGES
 from .obpstats import OBPStats
 from .talkgroups import Talkgroups
+from . import liveview as _liveview
 from . import version as _version
 from . import siteicons as _siteicons
 from . import n8_security as _sec
@@ -555,6 +556,9 @@ async def broadcast_hblink_status(connected: bool):
     state.websocket_clients -= disconnected_clients
 
 
+LAST_HEARD_MAX = 30
+
+
 class TCPProtocol(asyncio.Protocol):
     """TCP protocol handler for receiving events from hblink4"""
     
@@ -965,6 +969,8 @@ class EventReceiver:
                         'is_data': data.get('is_data', False),  # voice vs data (payload kind)
                         'frid': state.user_db.is_frid(src_id),  # registered at FreeRadioID.net
                         'last_heard': event['timestamp'],
+                        'start': event['timestamp'],          # 1.28: live view (events, stations)
+                        'connection_type': connection_type,   # repeater = local, openbridge/outbound = network
                         'active': True  # Mark as currently active
                     }
                     # Only local repeater ingresses have translation state we can reference;
@@ -977,8 +983,8 @@ class EventReceiver:
                     else:
                         state.last_heard.insert(0, user_entry)  # Add to front
                     
-                    # Keep only most recent 10 entries
-                    state.last_heard = state.last_heard[:10]
+                    # Keep only the most recent entries (1.28: 30 instead of 10 – the station list of the live view)
+                    state.last_heard = state.last_heard[:LAST_HEARD_MAX]
             else:
                 # TX streams: traffic being retransmitted to repeaters or outbound connections
                 # Don't add to last_heard - these represent the same call being forwarded
@@ -1066,6 +1072,7 @@ class EventReceiver:
                         if user_entry:
                             user_entry['active'] = False
                             user_entry['last_heard'] = event['timestamp']
+                            user_entry['duration'] = round(float(data.get('duration') or 0), 1)
 
                 # OBP is stream-multiplexed with no hang time — drop the ended stream now.
                 if connection_type == 'openbridge':
@@ -2726,6 +2733,9 @@ async def get_config(request: Request):
     cfg["connect"] = {"enabled": bool((dashboard_config.get("connect") or {}).get("enabled", True))}
     cfg["aprs"] = {"enabled": state.aprs.enabled,
                    "tab": bool(state.aprs.enabled and state.aprs.c("aprs.map.dashboard_tab", True))}
+    # 🧩 live view: arrangement per device class, radio design and display, building blocks and templates
+    cfg["live"] = _liveview.public_config(dashboard_config.get("live"))
+    cfg["live_meta"] = _liveview.meta()
     # link menu: address of the cached site icon of every web link
     links = dict(cfg.get("links") or {})
     if links.get("items"):

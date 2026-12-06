@@ -25,8 +25,19 @@ from typing import Any, Dict, List, Optional, Tuple
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 from hblink4.settings_db import (  # noqa: E402
-    DMR_FIELDS, DMR_SECTIONS, Field, SettingsDB, SettingsError, get_path, set_path, validate,
+    CUSTOM_VALIDATORS, DMR_FIELDS, DMR_SECTIONS, Field, SettingsDB, SettingsError, get_path, set_path, validate,
 )
+from . import liveview  # noqa: E402
+
+
+def _validate_liveview(field: Field, value: Any) -> Any:
+    try:
+        return liveview.clean_layout(value, strict=True)
+    except liveview.LayoutError as e:
+        raise SettingsError(str(e))
+
+
+CUSTOM_VALIDATORS["liveview"] = _validate_liveview
 
 __all__ = ["APRS_SECTIONS", "SettingsStore", "SettingsError", "FIELDS", "FIELD_BY_KEY", "SECTIONS", "SECTION_HELP", "get_path", "set_path",
            "validate", "RADIOID_URL", "FREERADIOID_ALL_URL"]
@@ -36,6 +47,7 @@ FREERADIOID_ALL_URL = "https://freeradioid.net/api/subscriber_ids.csv"
 
 DASH_SECTIONS: List[Tuple[str, str]] = [
     ("appearance", "🎨 Appearance"),
+    ("live", "🧩 Live view"),
     ("links", "🔗 Link menu"),
     ("announcement", "📢 Announcement"),
     ("access", "🔐 Dashboard access"),
@@ -58,6 +70,7 @@ APRS_SECTIONS = ("aprs_server", "aprs_uplink", "aprs_daprs", "dmr_daprs", "aprs_
 # One sentence per section for the admin area (what is this about?)
 SECTION_HELP: Dict[str, str] = {
     "appearance": "Titles, colours and logos of the dashboard.",
+    "live": "Which blocks the Live tab shows and where – per device, like the N8 Client – and the design of the radio.",
     "links": "Your own links in the header, e.g. to the network website, a chat group or a wiki.",
     "announcement": "A banner above the dashboard for news and maintenance notices.",
     "access": "Who may see the dashboard and how long a login lasts.",
@@ -117,6 +130,15 @@ DASH_FIELDS: List[Field] = [
     Field("logo_size", "appearance", "Logo size (px)", "int", 44, min=24, max=96),
     Field("logo_radius", "appearance", "Logo corners (%)", "int", 0, "0 = as drawn, 50 = round", min=0, max=50),
     Field("favicon", "appearance", "Browser icon (favicon)", "image", "", "Empty = same as the logo"),
+
+    # -- 🧩 live view (1.28.0): blocks in a grid, radio design – edited in Admin → Darstellung → Live-Ansicht
+    Field("live.layout", "live", "Arrangement", "liveview", {},
+          "Per device class {block: [x, y, width, height]} in a grid of 12×24. Missing = the default template"),
+    Field("live.skin", "live", "Design of the radio", "choice", "n8", choices=tuple((s[0], s[1]) for s in liveview.SKINS)),
+    Field("live.viz", "live", "Display", "choice", "fall", choices=tuple((v[0], v[1]) for v in liveview.VIZ)),
+    Field("live.visitor_choice", "live", "Visitors may change design and display", "bool", True,
+          "Saved in their browser only. The arrangement stays the one set here."),
+    *[Field(f"live.radio.{k}", "live", label, "bool", True) for k, label in liveview.RADIO_PARTS],
 
     # -- link menu
     Field("links.enabled", "links", "Show the link menu", "bool", False),

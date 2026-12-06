@@ -14,10 +14,12 @@
     <script src="/static/n8-theme.js"></script>
     <link rel="stylesheet" href="/static/n8-light.css" id="n8LightCss">
     <link rel="stylesheet" href="/static/n8-kit.css">
+    <link rel="stylesheet" href="/static/n8-live.css">
     <script src="/static/n8-kit.js"></script>
     <script src="/static/n8-legal.js"></script>
     <script src="/static/n8-emergency.js"></script>
     <script src="/static/i18n-dashboard.js"></script>
+    <script src="/static/n8-live.js"></script>
     <style>
         * { margin: 0; padding: 0; box-sizing: border-box; }
         
@@ -2595,6 +2597,14 @@
         
 
         <div class="tab-pane" id="tabLive">
+        <!-- 🧩 Live view (1.28.0): blocks in a grid of 12×24, arranged per device class in Admin → Live view (n8-live.js) -->
+        <div class="lv-grid" id="lvGrid" data-cls="desktop">
+        <section class="lv-blk" data-blk="radio" id="lvRadioBlk" hidden></section>
+        <section class="lv-blk" data-blk="viz" id="lvVizBlk" hidden></section>
+        <section class="lv-blk lv-card" data-blk="stations" id="lvStationsBlk" hidden></section>
+        <section class="lv-blk lv-card" data-blk="events" id="lvEventsBlk" hidden></section>
+
+        <section class="lv-blk" data-blk="kpis" hidden>
         <div class="stats-bar">
                 <div class="stat-card">
                     <div class="stat-label">🔌 Connections</div>
@@ -2625,12 +2635,15 @@
                 <div class="stat-value"><span id="statFrid">0</span><span class="stat-sub" id="statFridGuests"></span></div>
             </div>
         </div>
-        
-        <!-- Last Heard / Active Streams (collapsible: minimized filters to active calls) -->
-        <h2 class="section-header collapsible" id="lastHeardHeader" data-section="lastHeard" style="margin-top: 20px; margin-bottom: 10px;">
-            <span class="collapse-caret">▾</span><span id="lastHeardTitle">Last Heard</span>
-            <span id="userDbStatus" style="font-size: 0.55em; color: #9ca3af; font-weight: 400; margin-left: 10px;"></span>
-        </h2>
+        </section>
+
+        <!-- Last Heard (on air on top; the switch shows only the running calls) -->
+        <section class="lv-blk lv-card" data-blk="heard" hidden>
+        <div class="lv-head" id="lastHeardHeader">
+            <span class="lv-t">🕘 <span id="lastHeardTitle">Last Heard</span> <small id="userDbStatus"></small></span>
+            <span class="lv-seg" id="lhOnly"><button type="button" data-v="0" class="active">All</button><button type="button" data-v="1">🎙️ On air</button></span>
+        </div>
+        <div class="lv-body">
         <div class="card lh-card" id="lastHeardBody">
             <div class="lh-head" aria-hidden="true">
                 <span>Radio ID</span><span>Callsign</span><span>Source</span><span class="c">TS</span><span>Destination</span><span>Last heard</span>
@@ -2638,9 +2651,12 @@
             <div class="lh-list" id="lastHeardTable" role="list"><div class="lh-empty">No users heard yet</div></div>
             <button type="button" class="lh-more" id="lhMore" hidden onclick="state.lhShowAll = !state.lhShowAll; renderLastHeard()"></button>
         </div>
+        </div>
+        </section>
 
-        <div id="connSection">
-        <h2 class="section-header collapsible" data-section="conn" data-collapse-target="connBody" style="margin-top: 20px;"><span class="collapse-caret">▾</span><span>🔌 Connected systems</span> <span id="connTotal" style="color: var(--accent); font-weight: 700;"></span></h2>
+        <section class="lv-blk lv-card" data-blk="systems" id="connSection" hidden>
+        <div class="lv-head"><span class="lv-t">🔌 <span>Connected systems</span> <b id="connTotal"></b></span></div>
+        <div class="lv-body">
         <div id="connBody">
         <div class="conn-filter" id="connFilter" role="tablist" aria-label="Filter"></div>
         <div class="conn-all" id="connAll">
@@ -2701,15 +2717,18 @@
         </div>
 
         <div class="conn-empty" id="connEmpty">No systems connected</div>
-        </div></div></div>
+        </div></div>
+        </div>
+        </section>
 
-        <!-- Recent Events -->
-        <div id="eventsSection">
-            <h2 class="section-header collapsible" data-section="events" data-collapse-target="eventsBody" style="margin-top: 20px;"><span class="collapse-caret">▾</span>Recent Events</h2>
-            <div class="card" id="eventsBody">
+        <!-- Recent Events: the raw log of the DMR server -->
+        <section class="lv-blk lv-card" data-blk="log" id="eventsSection" hidden>
+            <div class="lv-head"><span class="lv-t">📜 <span>Recent Events</span></span></div>
+            <div class="lv-body" id="eventsBody">
                 <div id="eventsLog"></div>
             </div>
-        </div>
+        </section>
+        </div><!-- /lvGrid -->
         </div><!-- /tabLive -->
 
         <div class="tab-pane" id="tabStats" style="display: none;">
@@ -2947,6 +2966,7 @@
                 document.getElementById('dashboardTitle').textContent = title;
                 applyTheme(config);
                 renderLinks(config);
+                if (typeof N8Live !== 'undefined') N8Live.configure(config);   // 🧩 arrangement, radio design, display
                 document.getElementById('serverName').textContent = serverName;
 
                 // Optional branding: own logo and favicon (paths under /static or full URLs)
@@ -3245,7 +3265,7 @@
                     { id: 'aprs', label: '📡 APRS', children: APRS_VIEWS.map(([k, l]) => ({ id: 'aprs:' + k, label: l })) },
                     { id: 'import', label: '📥 Import' }] },
                 { id: 'zugang', label: G.zugang, items: [{ id: 'users', label: '👥 Benutzer' }, { id: 'sessions', label: '🔑 Sitzungen' }, { id: 'emergency', label: '🆘 Notzugang' }, { id: 'audit', label: '📜 Protokoll' }] },
-                { id: 'darstellung', label: G.darstellung, items: [{ id: 'appearance', label: '🎨 Appearance' }, { id: 'links', label: '🔗 Links' },
+                { id: 'darstellung', label: G.darstellung, items: [{ id: 'appearance', label: '🎨 Appearance' }, { id: 'liveview', label: '🧩 Live view' }, { id: 'links', label: '🔗 Links' },
                     { id: 'legal', label: '⚖️ Impressum & Datenschutz', ...(state.legalWarn ? { badge: '!', badgeClass: 'warn' } : {}) }] },
                 { id: 'netz', label: G.netz, items: [{ id: 'ports', label: '🔌 Ports' }, { id: 'domains', label: '🔒 Domains & HTTPS' }, { id: 'crypto', label: '🔐 Verschlüsselung' }] },
                 { id: 'system', label: G.system, items: [{ id: 'system', label: '🖥️ Server' }, ...N8Kit.nav.SYS_ITEMS.map(([id, label]) => ({ id, label, ...(id === 'sys-crashes' && state.crashNew ? { badge: String(state.crashNew), badgeClass: 'bad' } : {}) })),
@@ -3316,6 +3336,9 @@
             if (base === 'ports' || base === 'domains' || base === 'crypto') { N8Kit.net.view(body, base, { req: api, toast: (m, bad) => toast(m, bad ? 'err' : 'ok') }); return; }
             // ⚖️ Impressum & Datenschutz (N8 Legal) – gleich in allen N8-Systemen
             if (base === 'emergency') { N8Emergency.view(body, { req: api, toast: (m, bad) => toast(m, bad ? 'err' : 'ok') }); return; }
+            // 🧩 Live-Ansicht (1.28): Blöcke und Anordnung je Gerät wie im N8 Client, Design des Funkgeräts wie im N8-HotSpot
+            if (base === 'liveview') { N8Live.adminView(body, { req: api, toast: (m, bad) => toast(m, bad ? 'err' : 'ok'), onSaved: j => afterSettingsSaved(j) })
+                .catch(e => { body.innerHTML = `<div class="form-error">${escapeHtml(e.message)}</div>`; }); return; }
             if (base === 'legal') { N8Legal.view(body, { req: api, toast: (m, bad) => toast(m, bad ? 'err' : 'ok'), onChange: checkLegal }); return; }
             body.innerHTML = '<div class="muted">Loading…</div>';
             try {
@@ -3699,7 +3722,7 @@
 
         // ================= Settings: sub navigation, dependencies, advanced options =================
         // Sections with their own admin tab are not listed here.
-        const SET_CUSTOM = new Set(['https', 'appearance', 'links', 'dmr_obp', 'aprs_server', 'aprs_uplink', 'aprs_daprs', 'dmr_daprs', 'aprs_map', 'aprs_sites']);
+        const SET_CUSTOM = new Set(['https', 'appearance', 'live', 'links', 'dmr_obp', 'aprs_server', 'aprs_uplink', 'aprs_daprs', 'dmr_daprs', 'aprs_map', 'aprs_sites']);
         const setUi = { sections: null, current: null, advanced: false };
 
         function setIcon(title) { const m = title.match(/^(\S+)\s/); return m ? m[1] : '•'; }
@@ -6087,13 +6110,7 @@ PROTO_VER: ${fd ? 5 : 1}`;
             const header = document.querySelector(`.collapsible[data-section="${key}"]`);
             if (header) header.classList.toggle('collapsed', collapsed);
 
-            if (key === 'lastHeard') {
-                // Special case: retitle + filter rather than hide the body.
-                const title = document.getElementById('lastHeardTitle');
-                if (title) title.textContent = collapsed ? 'Active Streams' : 'Last Heard';
-                renderLastHeard();
-                return;
-            }
+            if (key === 'lastHeard') { renderLastHeard(); return; }   // 1.28: the switch „On air“ replaces the old collapse
 
             const targetId = header && header.dataset.collapseTarget;
             const body = targetId ? document.getElementById(targetId) : null;
@@ -6116,6 +6133,14 @@ PROTO_VER: ${fd ? 5 : 1}`;
             });
         }
 
+        document.getElementById('lhOnly').addEventListener('click', e => {
+            const b = e.target.closest('button'); if (!b) return;
+            state.lhOnly = b.dataset.v === '1';
+            document.querySelectorAll('#lhOnly button').forEach(x => x.classList.toggle('active', x === b));
+            document.getElementById('lastHeardTitle').textContent = state.lhOnly ? 'Active Streams' : 'Last Heard';
+            renderLastHeard();
+        });
+
         function updateLastHeard(users) {
             // Persist the full list; renderLastHeard decides what to show based
             // on whether the section is collapsed (Active Streams) or not.
@@ -6135,7 +6160,7 @@ PROTO_VER: ${fd ? 5 : 1}`;
             const more = document.getElementById('lhMore');
             if (!list) return;
 
-            const activeOnly = isSectionCollapsed('lastHeard');
+            const activeOnly = !!state.lhOnly;    // 1.28: switch „On air“ in the head of the block
             let users = Array.isArray(state.last_heard) ? state.last_heard : [];
             if (activeOnly) users = users.filter(u => u.active);
             users = [...users].sort((a, b) => (b.active ? 1 : 0) - (a.active ? 1 : 0) || (b.last_heard || 0) - (a.last_heard || 0));
@@ -6146,9 +6171,10 @@ PROTO_VER: ${fd ? 5 : 1}`;
                 return;
             }
             const limit = Math.max(lhLimit(), users.filter(u => u.active).length);
-            const shown = (state.lhShowAll || activeOnly) ? users : users.slice(0, limit);
+            // 1.28: the block scrolls by itself – all entries, the button „Show all“ is gone
+            const shown = users;
             if (more) {
-                more.hidden = activeOnly || users.length <= limit;
+                more.hidden = true;
                 more.textContent = state.lhShowAll ? 'Show less ▴' : `Show all ${users.length} ▾`;
             }
 
@@ -6754,27 +6780,42 @@ PROTO_VER: ${fd ? 5 : 1}`;
 
             state.last_heard = [
                 { radio_id: 3188765, callsign: 'N0CAL', talkgroup: 3120, slot: 2,
-                  call_type: 'group', is_data: false, active: true,
+                  call_type: 'group', is_data: false, active: true, connection_type: 'openbridge', start: now - 6,
                   source_name: 'OBP-Funkerportal', last_heard: now - 6 },
                 { radio_id: 265800, callsign: 'XL0DIG', talkgroup: 31, slot: 1,
-                  call_type: 'group', is_data: false, active: true, talker_alias: 'XL0DIG Nachtschicht',
+                  call_type: 'group', is_data: false, active: true, talker_alias: 'XL0DIG Nachtschicht', connection_type: 'repeater', start: now - 4,
                   source_name: 'XL0DIG', source_repeater_id: 265800, last_heard: now - 4, frid: true },
-                { radio_id: 3161001, callsign: 'W0DEF', talkgroup: 3100, slot: 1,
-                  call_type: 'group', is_data: false, active: false, talker_alias: 'W0DEF Dave Topeka',
+                { radio_id: 3161001, callsign: 'W0DEF', talkgroup: 3100, slot: 1, duration: 18.4,
+                  call_type: 'group', is_data: false, active: false, talker_alias: 'W0DEF Dave Topeka', connection_type: 'repeater',
                   source_name: 'KD0XYZ', source_repeater_id: 3112002, last_heard: now - 22, frid: true },
-                { radio_id: 3112003, callsign: 'KE0FGH', talkgroup: 265800, slot: 2,
-                  call_type: 'private', is_data: false, active: false,
+                { radio_id: 2629001, callsign: 'DL9APP', talkgroup: 262, slot: 2, duration: 41.2,
+                  call_type: 'group', is_data: false, active: false, connection_type: 'repeater', frid: true,
+                  source_name: 'DL9APP', source_repeater_id: 2629001, last_heard: now - 64 },
+                { radio_id: 3112003, callsign: 'KE0FGH', talkgroup: 265800, slot: 2, duration: 7.9,
+                  call_type: 'private', is_data: false, active: false, connection_type: 'repeater',
                   source_name: 'N0MJS', source_repeater_id: 3112003, last_heard: now - 95 },
-                { radio_id: 3112002, callsign: 'KD0XYZ', talkgroup: 3100, slot: 1,
-                  call_type: 'group', is_data: true, active: false,
+                { radio_id: 2629002, callsign: 'DO7SDR', talkgroup: 26501, slot: 2, duration: 23.5,
+                  call_type: 'group', is_data: false, active: false, connection_type: 'repeater',
+                  source_name: 'DO7SDR', source_repeater_id: 2629002, last_heard: now - 121 },
+                { radio_id: 3112002, callsign: 'KD0XYZ', talkgroup: 3100, slot: 1, duration: 1.2,
+                  call_type: 'group', is_data: true, active: false, connection_type: 'repeater',
                   source_name: 'KD0XYZ', source_repeater_id: 3112002, last_heard: now - 140 },
-                { radio_id: 3129100, callsign: '', talkgroup: 31, slot: 1,
-                  call_type: 'group', is_data: false, active: false,
+                { radio_id: 2624077, callsign: 'DK2NET', talkgroup: 262, slot: 2, duration: 32.6,
+                  call_type: 'group', is_data: false, active: false, connection_type: 'openbridge',
+                  source_name: 'OBP-Funkerportal', last_heard: now - 188 },
+                { radio_id: 3129100, callsign: '', talkgroup: 31, slot: 1, duration: 12.1,
+                  call_type: 'group', is_data: false, active: false, connection_type: 'outbound',
                   source_name: 'KC-REGIONAL', last_heard: now - 305 },
+                { radio_id: 2629311, callsign: 'DG3ABC', talkgroup: 26501, slot: 2, duration: 54.0,
+                  call_type: 'group', is_data: false, active: false, connection_type: 'openbridge',
+                  source_name: 'OBP-Funkerportal', last_heard: now - 420 },
+            ];
+            state.events = [
+                { type: 'repeater_connected', timestamp: now - 640, data: { radio_id: 2629002, callsign: 'DO7SDR' } },
+                { type: 'repeater_connected', timestamp: now - 412, data: { radio_id: 3112003, callsign: 'N0MJS' } },
             ];
 
             state.stats = { total_calls_today: 1287, total_duration_today: 14520, retransmitted_calls: 342 };
-            state.events = [];
             state.user_db_status = null;
 
             updateHBlinkStatus(true);
@@ -6787,6 +6828,14 @@ PROTO_VER: ${fd ? 5 : 1}`;
             updateLastHeard(state.last_heard);
             updateUserDbStatus(state.user_db_status);
         }
+
+        // 🧩 1.28: every change of the live data also redraws the blocks of the live view (radio, stations, events, display)
+        ['updateRepeaters', 'updateOutbounds', 'updateOpenbridges', 'updateStreams', 'updateEvents', 'updateStats', 'updateLastHeard',
+         'updateHBlinkStatus', 'updateWebSocketStatus'].forEach(name => {
+            const fn = window[name];
+            if (typeof fn !== 'function') return;
+            window[name] = function () { const r = fn.apply(this, arguments); if (typeof N8Live !== 'undefined') N8Live.update(); return r; };
+        });
 
         // ================= Talkgroup names (N8schicht list + own names) =================
         state.tgNames = {};
@@ -7169,6 +7218,8 @@ PROTO_VER: ${fd ? 5 : 1}`;
                 b.setAttribute('aria-selected', !adm && b.dataset.tab === tab ? 'true' : 'false');
             });
             document.getElementById('tabLive').style.display = tab === 'live' ? '' : 'none';
+            document.body.classList.toggle('lv-on', tab === 'live' && !adm);
+            if (tab === 'live' && typeof N8Live !== 'undefined') setTimeout(() => N8Live.layout(), 0);
             document.getElementById('tabStats').style.display = tab === 'stats' ? '' : 'none';
             document.getElementById('tabConfig').style.display = tab === 'config' ? '' : 'none';
             document.getElementById('tabTgDir').style.display = tab === 'tgdir' ? '' : 'none';
