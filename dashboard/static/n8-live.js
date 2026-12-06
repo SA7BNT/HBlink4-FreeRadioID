@@ -126,6 +126,9 @@ const N8Live = (() => {
                 <span class="lv-seg" id="lvStFilter"><button type="button" data-v="all" class="active">All</button><button type="button" data-v="rf" title="Local: repeaters, hotspots, apps">📻</button><button type="button" data-v="net" title="Network: OpenBridge and links">🌐</button></span></div>
             <div class="d-tgs" id="lvTgs"></div>
             <div class="lv-body"><div class="st-list" id="lvStList"></div></div>`;
+        $('lvLinkedBlk').innerHTML = `<div class="lv-head"><span class="lv-t">📡 <span>Connected</span> <b id="lvLkCount"></b></span>
+                <span class="lv-seg" id="lvLkFilter"><button type="button" data-v="all" class="active">All</button><button type="button" data-v="bridge" title="Bridges">↔️</button><button type="button" data-v="repeater" title="Repeaters">📶</button><button type="button" data-v="hotspot" title="Hotspots">📱</button><button type="button" data-v="app" title="Apps">📲</button></span></div>
+            <div class="lv-body"><div class="lk-list" id="lvLkList"></div></div>`;
         $('lvEventsBlk').innerHTML = `<div class="lv-head"><span class="lv-t">💬 <span>Events</span></span>
                 <button type="button" class="lv-btn" id="lvEvClear" title="Clear the list">🗑️</button></div>
             <div class="lv-head" style="padding-top:0"><span class="lv-seg" id="lvEvFilter"><button type="button" data-v="all" class="active">All</button><button type="button" data-v="rf">📻 Local</button><button type="button" data-v="net">🌐 Network</button><button type="button" data-v="sys">⚙️ System</button></span></div>
@@ -138,6 +141,7 @@ const N8Live = (() => {
             `<div class="dp-h">📊 ${esc(T('Display'))}</div><div class="dp-list">${menuItems(vizList(), vizNow(), id => `<span class="vz-ic">${VIZ_IC[id] || '📊'}</span>`)}</div>`, v => setPref('viz', v)); });
         $('lvStFilter').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; L.stFilter = b.dataset.v; segActive('lvStFilter', b); renderStations(); });
         $('lvTgs').addEventListener('click', e => { const b = e.target.closest('[data-tg]'); if (!b) return; L.stTg = b.dataset.tg || null; renderStations(); });
+        $('lvLkFilter').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; L.lkFilter = b.dataset.v; segActive('lvLkFilter', b); renderLinked(); });
         $('lvEvFilter').addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; L.evFilter = b.dataset.v; segActive('lvEvFilter', b); renderEvents(); });
         $('lvEvClear').addEventListener('click', () => { L.ev = []; renderEvents(); });
         if (window.ResizeObserver) new ResizeObserver(() => drawViz()).observe($('lvChart'));
@@ -209,7 +213,7 @@ const N8Live = (() => {
             L.raf = 0;
             if (!L.built) return;
             syncEvents();
-            renderRadio(); renderStations(); renderEvents();
+            renderRadio(); renderStations(); renderLinked(); renderEvents();
             if (vizNow() === 'curve' || vizNow() === 'recent') drawViz();
         });
     }
@@ -431,6 +435,62 @@ const N8Live = (() => {
                 <span class="st-r"><span title="${net ? 'Network' : 'Local'}">${on ? '<i class="eq"><i></i><i></i><i></i></i>' : net ? '🌐' : '📻'}</span>
                     <small>${on ? '<span class="st-live">on air</span>' : esc(hhmm(u.last_heard || 0))}</small></span></div>`;
         }).join('');
+    }
+
+    // ------------------------------------------------------------------ 📡 connected stations, sorted: bridges, repeaters, hotspots, apps (then the rest)
+    const LK_GROUPS = [
+        ['bridge', '↔️', 'Bridges'], ['repeater', '📶', 'Repeaters'], ['hotspot', '📱', 'Hotspots'], ['app', '📲', 'Apps'], ['other', '❔', 'Other'],
+    ];
+    function obpUpOf(o) { return typeof window.obpLink === 'function' ? window.obpLink(o).up : o.status === 'connected'; }
+    function upSince(ts) {
+        const s = Math.max(0, nowS() - (Number(ts) || 0)); if (!ts) return '';
+        const d = Math.floor(s / 86400), h = Math.floor(s % 86400 / 3600), m = Math.floor(s % 3600 / 60);
+        return d ? `${d} d ${h} h` : h ? `${h} h ${String(m).padStart(2, '0')} min` : `${m} min`;
+    }
+    function tgLine(r) {
+        const a = Array.isArray(r.slot1_talkgroups) ? r.slot1_talkgroups : null, b = Array.isArray(r.slot2_talkgroups) ? r.slot2_talkgroups : null;
+        const f = v => v.length > 4 ? v.slice(0, 4).join(', ') + ' …' : v.join(', ');
+        return a || b ? [a && a.length ? `TS1 ${f(a)}` : '', b && b.length ? `TS2 ${f(b)}` : ''].filter(Boolean).join(' · ') : '';
+    }
+    function linkedItems() {
+        const act = list(state.streams).filter(s => s && s.status === 'active');
+        const items = [];
+        for (const o of obps()) if (obpUpOf(o)) items.push({ g: 'bridge', name: o.connection_name, l2: o.description || o.protocol || 'OpenBridge',
+            l3: o.all_talkgroups ? 'All talkgroups' : '', since: o.connected_at, on: act.some(s => s.connection_type === 'openbridge' && s.connection_name === o.connection_name), kind: 'OpenBridge' });
+        for (const o of list(state.outbounds)) if (o.status === 'connected') items.push({ g: 'bridge', name: o.connection_name, l2: 'Outbound link', l3: tgLine(o),
+            since: o.connected_at, on: act.some(s => s.connection_type === 'outbound' && s.connection_name === o.connection_name), kind: 'Link' });
+        for (const r of repList()) {
+            if (r.status !== 'connected') continue;
+            const t = r.connection_type, g = t === 'network' ? 'bridge' : ['repeater', 'hotspot', 'app'].includes(t) ? t : 'other';
+            const place = [r.location, r.package_id].filter(Boolean).join(' · ');
+            items.push({ g, id: Number(r.repeater_id) || 0, name: r.callsign || String(r.repeater_id), l2: place, l3: tgLine(r), since: r.connected_at,
+                on: act.some(s => Number(s.repeater_id) === Number(r.repeater_id) && !s.is_assumed), rx: act.some(s => Number(s.repeater_id) === Number(r.repeater_id)),
+                frid: r.auth_method === 'freeradioid', kind: t === 'network' ? 'Network' : '' });
+        }
+        const order = LK_GROUPS.map(x => x[0]);
+        return items.sort((a, b) => (order.indexOf(a.g) - order.indexOf(b.g)) || String(a.name).localeCompare(String(b.name)));
+    }
+    function renderLinked() {
+        const el = $('lvLkList'); if (!el) return;
+        const all = linkedItems();
+        const rows = all.filter(x => !L.lkFilter || L.lkFilter === 'all' || x.g === L.lkFilter);
+        $('lvLkCount').textContent = all.length || '';
+        if (!rows.length) { el.innerHTML = `<div class="lv-empty">${all.length ? 'No station for this filter.' : 'Nothing connected.'}</div>`; return; }
+        let html = '';
+        for (const [g, ic, name] of LK_GROUPS) {
+            const part = rows.filter(x => x.g === g); if (!part.length) continue;
+            html += `<div class="lk-h lk-${g}"><span>${ic}</span> <span>${esc(T(name))}</span> <b>${part.length}</b></div>`;
+            html += part.map(x => {
+                const click = x.id ? `role="button" tabindex="0" data-click="showRepeaterDetails" data-enter="showRepeaterDetails" data-args="[${x.id}]"`
+                    : `role="button" tabindex="0" data-click="showTab" data-enter="showTab" data-args='["openbridge"]'`;
+                return `<div class="lk-row lk-${g} ${x.on ? 'on' : x.rx ? 'rx' : ''}" ${click}>
+                    <span class="lk-ic">${ic}</span>
+                    <div class="st-main"><div class="st-l1">${x.id ? roleBadge(x.id) : ''}<b translate="no">${esc(x.name)}</b>${fridTag(x.frid)}${x.kind ? `<small>${esc(T(x.kind))}</small>` : ''}</div>
+                        ${x.l2 ? `<div class="st-l2" translate="no">${esc(x.l2)}</div>` : ''}${x.l3 ? `<div class="st-l3" translate="no">${esc(T(x.l3))}</div>` : ''}</div>
+                    <span class="st-r">${x.on || x.rx ? '<i class="eq"><i></i><i></i><i></i></i>' : ''}<small title="${esc(T('connected for'))}">${esc(upSince(x.since))}</small></span></div>`;
+            }).join('');
+        }
+        el.innerHTML = html;
     }
 
     // ------------------------------------------------------------------ 💬 events (like the client's chat): one bubble per call, system notes in between

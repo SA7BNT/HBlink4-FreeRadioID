@@ -242,6 +242,22 @@ canvas.fall { position: absolute; inset: 0; width: 100%; height: 100%; }
 @keyframes lveq { 0%, 100% { height: 4px; } 50% { height: 14px; } }
 
 /* ------------------------------------------------------------------ events (like the client's chat) */
+/* 📡 connected stations: bridges · repeaters · hotspots · apps */
+.lk-list { display: flex; flex-direction: column; gap: 3px; }
+.lk-bridge { --lk: #ff9f0a; --lk-rgb: 255, 159, 10; } .lk-repeater { --lk: #30d158; --lk-rgb: 48, 209, 88; }
+.lk-hotspot { --lk: #5ac8fa; --lk-rgb: 90, 200, 250; } .lk-app { --lk: #bf5af2; --lk-rgb: 191, 90, 242; } .lk-other { --lk: #8e8e93; --lk-rgb: 142, 142, 147; }
+.lk-h { display: flex; align-items: center; gap: 6px; margin: 8px 4px 2px; padding-bottom: 3px; font-size: 11px; font-weight: 700; letter-spacing: .08em;
+    text-transform: uppercase; color: var(--lk); border-bottom: 1px solid rgba(var(--lk-rgb), .3); }
+.lk-h:first-child { margin-top: 0; }
+.lk-h b { margin-left: auto; font-variant-numeric: tabular-nums; }
+.lk-row { position: relative; display: grid; grid-template-columns: 34px minmax(0, 1fr) auto; gap: 10px; align-items: center; padding: 6px 8px;
+    border-radius: 14px; border: 1px solid transparent; border-left: 3px solid rgba(var(--lk-rgb), .7); cursor: pointer; transition: background .2s, border-color .2s; }
+.lk-row:hover, .lk-row:focus-visible { background: rgba(var(--lk-rgb), .08); outline: none; }
+.lk-ic { width: 34px; height: 34px; display: grid; place-items: center; border-radius: 10px; font-size: 17px;
+    background: rgba(var(--lk-rgb), .14); border: 1px solid rgba(var(--lk-rgb), .35); }
+.lk-row.on { background: linear-gradient(90deg, rgba(255, 45, 209, .16), rgba(255, 45, 209, .03)); border-color: rgba(255, 45, 209, .45); }
+.lk-row.rx { background: linear-gradient(90deg, rgba(var(--lk-rgb), .14), rgba(var(--lk-rgb), .02)); }
+.lk-row .eq i { color: var(--lk); } .lk-row.on .eq i { color: #ff2dd1; }
 .ev-list { display: flex; flex-direction: column; gap: 7px; }
 .ev { border-radius: 14px; padding: 8px 11px; background: rgba(255, 255, 255, .045); border: 1px solid var(--glass-border); font-size: 13px; }
 .ev-call { cursor: pointer; border-left: 3px solid rgba(90, 200, 250, .6); }

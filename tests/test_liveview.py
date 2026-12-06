@@ -23,7 +23,7 @@ class TestBuildingBlocks(unittest.TestCase):
     def test_blocks_unique_and_complete(self):
         ids = [b["id"] for b in lv.BLOCKS]
         self.assertEqual(len(ids), len(set(ids)))
-        for want in ("radio", "viz", "stations", "events", "heard", "systems", "kpis", "log"):
+        for want in ("radio", "viz", "stations", "linked", "events", "heard", "systems", "kpis", "log"):
             self.assertIn(want, ids)
         for b in lv.BLOCKS:
             self.assertRegex(b["color"], r"^#[0-9a-f]{6}$")
@@ -61,9 +61,9 @@ class TestPresets(unittest.TestCase):
 
     def test_default_is_the_hotspot_look(self):
         d = lv.default_layout("desktop")
-        self.assertEqual(set(d), {"stations", "radio", "viz", "events"})
+        self.assertEqual(set(d), {"stations", "radio", "viz", "linked"})
         self.assertEqual(d["stations"][0], 0)           # stations left
-        self.assertEqual(d["events"][0] + d["events"][2], lv.COLS)   # events right
+        self.assertEqual(d["linked"][0] + d["linked"][2], lv.COLS)   # connected stations right (1.30: instead of the events)
         self.assertIn("radio", lv.default_layout("portrait"))
         # a copy: changing it does not change the template
         d["radio"][0] = 99
@@ -258,12 +258,33 @@ class TestServer(unittest.TestCase):
 class TestStaticFiles(unittest.TestCase):
     ROOT = Path(__file__).resolve().parent.parent / "dashboard" / "static"
 
+    def test_no_template_shows_the_events_anymore(self):
+        """1.30.0: the events left all templates – the sorted list of connected stations took their place."""
+        for cls, presets in lv.PRESETS.items():
+            for p in presets:
+                self.assertNotIn("events", p["layout"], f"{cls}/{p['id']}")
+        for cls in ("desktop", "tablet", "landscape"):     # where the events were; upright phones keep radio + stations
+            self.assertIn("linked", lv.default_layout(cls), cls)
+        self.assertIn("events", lv.BLOCK_IDS)            # still there to add by hand
+
+    def test_connected_list_sorted_bridges_repeaters_hotspots_apps(self):
+        js = (self.ROOT / "n8-live.js").read_text(encoding="utf-8")
+        order = [js.index(f"['{g}', ") for g in ("bridge", "repeater", "hotspot", "app", "other")]
+        self.assertEqual(order, sorted(order))
+        self.assertIn("function renderLinked()", js)
+        self.assertIn("lvLinkedBlk", js)
+        css = (self.ROOT / "n8-live.css").read_text(encoding="utf-8")
+        for g in ("bridge", "repeater", "hotspot", "app"):
+            self.assertIn(f".lk-{g}", css)
+        de = (self.ROOT / "i18n-dashboard.js").read_text(encoding="utf-8")
+        self.assertIn('"Connected": "Verbunden"', de)
+
     def test_dashboard_loads_the_live_view(self):
         html = (self.ROOT / "dashboard.html").read_text(encoding="utf-8")
         self.assertIn('/static/n8-live.js', html)
         self.assertIn('/static/n8-live.css', html)
         self.assertIn('id="lvGrid"', html)
-        for blk in ("radio", "viz", "stations", "events", "kpis", "heard", "systems", "log"):
+        for blk in ("radio", "viz", "stations", "linked", "events", "kpis", "heard", "systems", "log"):
             self.assertIn(f'data-blk="{blk}"', html, blk)
         # the old element ids stay – the existing code fills them
         for el in ("statConnections", "lastHeardTable", "connAll", "repeatersContainer", "openbridgesContainer", "eventsLog"):
