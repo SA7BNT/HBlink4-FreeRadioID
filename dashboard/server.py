@@ -60,7 +60,15 @@ logger = logging.getLogger(__name__)
 app = FastAPI(title="DMR Die N8schicht Dashboard", version="1.6.2", **_sec.FASTAPI_KWARGS)
 # N8 Guard: request budget per IP (flooding), websocket limit, body size – the same in every N8 system
 from .n8_guard import Guard as _N8Guard  # noqa: E402
-app.add_middleware(_N8Guard, api_per_min=1200, page_per_min=600, auth_per_min=30, max_body=256 * 1024 * 1024)
+# 1.29: requests at most 4 MB (was 256 MB for everything) – only uploading a backup for inspection may be larger
+app.add_middleware(_N8Guard, api_per_min=1200, page_per_min=600, auth_per_min=30, max_body=4 * 1024 * 1024,
+                   big=(("/api/admin/backup/inspect", 256 * 1024 * 1024),))
+# 🛡️ 1.29: scripts only from this server – the pages have no inline scripts or handlers any more (static/act.js: data-click …).
+# n8_security.py is the same file in every N8 system and still allows 'unsafe-inline'; the dashboard tightens it here.
+CSP = _sec.CSP.replace("script-src 'self' 'unsafe-inline'", "script-src 'self'")
+assert "unsafe-inline" not in CSP.split("style-src")[0]
+FEED_MAX = 256 * 1024             # portal feed: a request is a few KB
+WS_SEND_TIMEOUT = 5.0             # 1.29: a browser that does not take a message within 5 s is dropped
 
 # Load dashboard configuration
 def load_config() -> dict:
@@ -526,34 +534,23 @@ async def broadcast_hblink_status(connected: bool):
         }
     }
     
-    # Broadcast to all connected clients
-    disconnected_clients = set()
-    for client in state.websocket_clients:
-        try:
-            await client.send_json(message)
-            
-            # If HBlink just connected, also send full current state to ensure browser has everything
-            if connected:
-                await client.send_json({
-                    'type': 'initial_state',
-                    'data': {
-                        'repeaters': list(state.repeaters.values()),
-                        'repeater_details': state.repeater_details,
-                        'outbounds': list(state.outbounds.values()),
-                        'openbridges': list(state.openbridges.values()),
-                        'streams': list(state.streams.values()),
-                        'events': list(state.events)[-50:],
-                        'stats': state.stats,
-                        'last_heard': state.last_heard,
-                        'hblink_connected': state.hblink_connected
-                    }
-                })
-        except Exception as e:
-            logger.debug(f"Failed to send status to client: {e}")
-            disconnected_clients.add(client)
-    
-    # Clean up disconnected clients
-    state.websocket_clients -= disconnected_clients
+    # Broadcast to all connected clients (1.29: serialised once, in parallel, slow sockets dropped)
+    await _ws_broadcast(json.dumps(message))
+    if connected:   # HBlink just connected: also send the full current state to ensure the browser has everything
+        await _ws_broadcast(json.dumps({
+            'type': 'initial_state',
+            'data': {
+                'repeaters': list(state.repeaters.values()),
+                'repeater_details': state.repeater_details,
+                'outbounds': list(state.outbounds.values()),
+                'openbridges': list(state.openbridges.values()),
+                'streams': list(state.streams.values()),
+                'events': list(state.events)[-50:],
+                'stats': state.stats,
+                'last_heard': state.last_heard,
+                'hblink_connected': state.hblink_connected
+            }
+        }, default=str))
 
 
 LAST_HEARD_MAX = 30
@@ -1187,17 +1184,7 @@ class EventReceiver:
         if not state.websocket_clients:
             return
         
-        message = json.dumps(event)
-        disconnected = set()
-        
-        for client in state.websocket_clients:
-            try:
-                await client.send_text(message)
-            except:
-                disconnected.add(client)
-        
-        # Remove disconnected clients
-        state.websocket_clients -= disconnected
+        await _ws_broadcast(json.dumps(event))       # 1.29: once, in parallel, slow sockets dropped
 
 
 # ======================================================================
@@ -1272,6 +1259,54 @@ class ClientSocket:
         await self.ws.send_json(obj if self.admin else redact_ips(obj))
 
 
+async def _ws_broadcast(message: str) -> None:
+    """1.29: send one text to every live socket – serialised once by the caller, redacted once for all non-admins
+    (_redact_text remembers the last text), sent in parallel; a socket that does not take it within 5 s (stuck phone,
+    bad Wi-Fi) is dropped instead of holding up everybody else."""
+    clients = list(state.websocket_clients)
+    if not clients:
+        return
+
+    async def one(c):
+        try:
+            await asyncio.wait_for(c.send_text(message), WS_SEND_TIMEOUT)
+            return None
+        except Exception:
+            return c
+    for c in await asyncio.gather(*(one(c) for c in clients)):
+        if c is not None:
+            state.websocket_clients.discard(c)
+            try:
+                await c.ws.close()
+            except Exception:
+                pass
+
+
+async def _close_anonymous_sockets() -> None:
+    """1.29: dashboard switched to private – visitors without login lose the live feed at once."""
+    for c in list(state.websocket_clients):
+        if not (c.token and state.auth.session_user(c.token)):
+            state.websocket_clients.discard(c)
+            try:
+                await c.ws.close(code=4401)
+            except Exception:
+                pass
+
+
+def _same_origin(ws: WebSocket) -> bool:
+    """1.29: a WebSocket from another web page (cross-site WebSocket hijacking) is refused – the browser always sends
+    Origin. Only the host name counts (behind nginx the Host header may lack the port)."""
+    origin = ws.headers.get("origin")
+    if origin is None:
+        return True                                  # not a browser (tools, tests)
+    try:
+        from urllib.parse import urlsplit
+        a, b = urlsplit(origin).hostname, urlsplit("//" + (ws.headers.get("host") or "")).hostname
+    except ValueError:
+        return False
+    return bool(a) and a == b
+
+
 def _require_user(request: Request) -> dict:
     user = current_user(request)
     if not user:
@@ -1324,7 +1359,7 @@ async def _security_middleware(request: Request, call_next):
                 and not current_user(request)):
             return JSONResponse({"error": "Please log in."}, status_code=401)
     response = await call_next(request)
-    _sec.headers(response, https=_sec.is_https(request))
+    _sec.headers(response, https=_sec.is_https(request), csp=CSP)
     return response
 
 
@@ -1712,12 +1747,9 @@ async def _after_settings_change(changed: List[str]):
     if not changed:
         return
     # Pages reload title, logo, banner etc.
-    message = json.dumps({"type": "config_changed", "timestamp": datetime.now().timestamp()})
-    for client in list(state.websocket_clients):
-        try:
-            await client.send_text(message)
-        except Exception:
-            pass
+    if "auth.public_dashboard" in changed and not _public_dashboard():
+        await _close_anonymous_sockets()          # 1.29: switched to private – anonymous live feeds end at once
+    await _ws_broadcast(json.dumps({"type": "config_changed", "timestamp": datetime.now().timestamp()}))
     if _USERDB_KEYS & set(changed):
         asyncio.create_task(_refresh_userdb_now("settings"))
 
@@ -2691,13 +2723,8 @@ async def sync_avatars(trigger: str = ""):
         return
     if result.get("fetched"):
         # open pages switch to the new image URLs (and so past any cached "no avatar")
-        message = json.dumps({"type": "avatars_updated", "timestamp": datetime.now().timestamp(),
-                              "data": {"version": state.avatars.version()}})
-        for client in list(state.websocket_clients):
-            try:
-                await client.send_text(message)
-            except Exception:
-                pass
+        await _ws_broadcast(json.dumps({"type": "avatars_updated", "timestamp": datetime.now().timestamp(),
+                                        "data": {"version": state.avatars.version()}}))
 
 
 @app.get("/api/avatar/{dmr_id}")
@@ -2880,11 +2907,7 @@ async def broadcast_talkgroups() -> None:
         return
     msg = json.dumps({"type": "talkgroups", "timestamp": datetime.now().timestamp(),
                       "data": {"names": {str(k): v for k, v in _tg_names().items()}}})
-    for ws in list(state.websocket_clients):
-        try:
-            await ws.send_text(msg)
-        except Exception:
-            pass
+    await _ws_broadcast(msg)                     # 1.29: once, in parallel, slow sockets dropped
 
 
 @app.get("/api/talkgroups")
@@ -3127,6 +3150,9 @@ def _feed_data(d: dict) -> None:
         _feed_pusher.start()                       # the small push thread runs only once a portal asked
 
 
+_FEED_LOCK = asyncio.Lock()
+
+
 @app.post(_n8feed.PATH)
 async def n8_portal_feed(request: Request):
     """📰 Live summary for the portal page of the adn-frn-server – encrypted with the sync key (Settings → Dashboard access)."""
@@ -3139,9 +3165,19 @@ async def n8_portal_feed(request: Request):
         _feed_seen.update(refused=_feed_seen["refused"] + 1, refused_time=time.time())
         await asyncio.sleep(1.0)
         return JSONResponse({"error": "only over HTTPS – enter the address with https:// in the portal"}, status_code=403)
-    raw = await request.body()
     try:
-        blob = await asyncio.to_thread(_n8feed.answer_request, raw, key, _feed_replay, _feed_summary_with_emergency, _feed_data)
+        if int(request.headers.get("content-length") or 0) > FEED_MAX:
+            return JSONResponse({"error": "too large"}, status_code=413)
+    except ValueError:
+        return JSONResponse({"error": "bad request"}, status_code=400)
+    raw = bytearray()
+    async for chunk in request.stream():          # 1.29: also without Content-Length at most FEED_MAX
+        raw += chunk
+        if len(raw) > FEED_MAX:
+            return JSONResponse({"error": "too large"}, status_code=413)
+    try:
+        async with _FEED_LOCK:     # 1.29: one at a time – every request costs a scrypt (16 MB), also a wrong one
+            blob = await asyncio.to_thread(_n8feed.answer_request, bytes(raw), key, _feed_replay, _feed_summary_with_emergency, _feed_data)
     except _n8feed.FeedError as e:
         await asyncio.sleep(1.0)                   # slows down guessing
         return JSONResponse({"error": str(e)}, status_code=403 if key else 404)
@@ -3359,6 +3395,9 @@ async def websocket_endpoint(websocket: WebSocket):
     """WebSocket connection for real-time updates"""
     token = websocket.cookies.get(SESSION_COOKIE)
     user = state.auth.session_user(token)
+    if not _same_origin(websocket):               # 1.29: only from our own page
+        await websocket.close(code=4403)
+        return
     if not _public_dashboard() and not user:
         await websocket.close(code=4401)
         return
@@ -3591,6 +3630,9 @@ async def aprs_status(request: Request):
 
 @app.websocket("/api/aprs/ws")
 async def aprs_ws(websocket: WebSocket):
+    if not _same_origin(websocket):               # 1.29: only from our own page
+        await websocket.close(code=4403)
+        return
     if not state.aprs.enabled or not _aprs_allowed(websocket):
         await websocket.close(code=4401)
         return
@@ -3622,8 +3664,8 @@ async def aprs_ws(websocket: WebSocket):
                     items.append(m)
                 elif m["type"] == "packet" and show_packets and (sources is None or m["packet"]["origin"] != "uplink"):
                     items.append(m)
-            if items:
-                await websocket.send_json({"type": "batch", "items": items})
+            if items:      # 1.29: a map that does not take a batch within 5 s is dropped
+                await asyncio.wait_for(websocket.send_json({"type": "batch", "items": items}), WS_SEND_TIMEOUT)
     except Exception:
         pass
     finally:
@@ -4104,13 +4146,7 @@ async def broadcast_user_db_status(trigger: str, status: str):
         "timestamp": datetime.now().timestamp(),
         "data": payload,
     })
-    disconnected = set()
-    for client in state.websocket_clients:
-        try:
-            await client.send_text(message)
-        except Exception:
-            disconnected.add(client)
-    state.websocket_clients -= disconnected
+    await _ws_broadcast(message)                 # 1.29: once, in parallel, slow sockets dropped
 
 
 async def send_stats_update():
@@ -4124,15 +4160,7 @@ async def send_stats_update():
         'data': state.stats
     })
     
-    disconnected = set()
-    for client in state.websocket_clients:
-        try:
-            await client.send_text(message)
-        except:
-            disconnected.add(client)
-    
-    # Remove disconnected clients
-    state.websocket_clients -= disconnected
+    await _ws_broadcast(message)                 # 1.29: once, in parallel, slow sockets dropped
 
 
 # ========== GRACEFUL SHUTDOWN HANDLING ==========

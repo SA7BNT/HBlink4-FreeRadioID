@@ -268,7 +268,8 @@ class TestStaticFiles(unittest.TestCase):
         # the old element ids stay – the existing code fills them
         for el in ("statConnections", "lastHeardTable", "connAll", "repeatersContainer", "openbridgesContainer", "eventsLog"):
             self.assertIn(f'id="{el}"', html, el)
-        self.assertIn("{ id: 'liveview', label: '🧩 Live view' }", html)
+        js = (self.ROOT / "dashboard.js").read_text(encoding="utf-8")         # 1.29: the script lives in dashboard.js
+        self.assertIn("{ id: 'liveview', label: '🧩 Live view' }", js)
 
     def test_every_block_has_css_and_the_skins(self):
         css = (self.ROOT / "n8-live.css").read_text(encoding="utf-8")

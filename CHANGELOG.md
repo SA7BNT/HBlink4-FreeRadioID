@@ -4,6 +4,71 @@ Alle Versionen von **HBlink4-FreeRadioID** (DMR Die N8schicht), die neueste oben
 Die Nummern folgen [Semantic Versioning](https://semver.org/lang/de/): `MAJOR.MINOR.PATCH`.
 Wie Versionen entstehen, steht in [docs/de/versionen.md](docs/de/versionen.md).
 
+## [1.29.0] – 2026-12-06
+
+### 🛡️ Härtung wie im N8-HotSpot – strenge Content-Security-Policy, WebSocket nur von der eigenen Seite
+
+Die Sicherheitsfixes aus N8-HotSpot 3.0–3.5 sind jetzt auch in HBlink4-FreeRadioID.
+
+**🛡️ Kein Inline-Code mehr – `script-src 'self'`**
+- Dashboard und APRS-Karte laufen mit einer Content-Security-Policy **ohne `'unsafe-inline'`** für Skripte. Der Browser führt
+  nur noch Skripte aus, die als Datei vom Dashboard kommen. Sollte jemals HTML in die Seite gelangen (Talker Alias, Rufzeichen,
+  Stationsname aus der ID-Datenbank), läuft darin enthaltener Code nicht – eine zweite Schutzschicht neben dem Escapen.
+- Alle **132 Inline-Handler** (`onclick`, `onchange`, `oninput`, `onsubmit`, `ontoggle`, `onkeydown`, `onerror`) in
+  `dashboard.html`, `aprs.html` und der neuen Live-Ansicht `n8-live.js` (1.28.0) sind ersetzt durch `data-click` / `data-change` / `data-input` / `data-submit` /
+  `data-toggle` / `data-enter` mit den Werten als JSON in `data-args`. Ein kleiner Verteiler in der neuen Datei
+  `static/act.js` ruft die Funktion auf – auch an den Eltern-Elementen, wie echte Handler; `data-stop` ersetzt
+  `event.stopPropagation()`, `data-err` das `onerror` an Avataren und Site-Icons.
+- Die großen Inline-Skripte stehen jetzt in eigenen Dateien: `static/dashboard.js` (Dashboard), `static/aprs.js` (Karte),
+  `static/dashboard-boot.js` und `static/aprs-boot.js` (Sprachumschalter, Schlagzeilen).
+- Kurze Ausdrücke aus den Handlern (z. B. „alle anzeigen“, Passwort zeigen, Farbwähler, OpenBridge-Editor) sind jetzt benannte
+  Funktionen am Ende von `dashboard.js`.
+- `n8_security.py` bleibt die gemeinsame Datei aller N8-Systeme; das Dashboard verschärft die Regel in `server.py`.
+- Im Browser geprüft: Live (mit der neuen Live-Ansicht), Statistik, OpenBridge, Talkgroups und **alle Admin-Seiten** sowie Impressum und Datenschutz ohne
+  eine einzige CSP-Meldung; Links hinzufügen und bearbeiten, Passwort zeigen, Einstellungsbereiche wechseln und Regler laufen
+  über den neuen Verteiler.
+
+**🐞 Nebenbei behoben**
+- IDs und Talkgroups landeten als Text in JavaScript-Strings im HTML (`'${escapeHtml(t.id)}'`) – ein Apostroph hätte den Knopf
+  zerbrochen. Jetzt stehen alle Argumente sauber maskiert als JSON in `data-args`.
+- Verbundene Systeme und anklickbare IDs reagieren jetzt auch auf **Enter**, wenn sie mit der Tastatur angewählt sind.
+
+**🔌 WebSocket nur von der eigenen Seite**
+- `/ws` und `/api/aprs/ws` prüfen jetzt den `Origin` des Browsers. Eine **fremde Webseite** wird mit Close-Code **4403**
+  abgewiesen (Schutz gegen Cross-Site WebSocket Hijacking).
+- Wird die **öffentliche Ansicht abgeschaltet** (Einstellungen → Zugang), trennt das Dashboard **sofort** alle Live-Verbindungen
+  ohne Anmeldung – bisher liefen sie weiter, bis der Besucher die Seite neu lud.
+
+**⚡ Live-Meldungen einmal serialisiert, parallel gesendet**
+- Alle Live-Meldungen (Rufe, Status, Talkgroups, Avatare, Einstellungen, Statistik) laufen über einen gemeinsamen Versand:
+  **einmal** serialisiert, einmal für alle Nicht-Admins um IP-Adressen gekürzt, **parallel** an alle Browser. Bisher wurde
+  nacheinander gesendet – ein hängender Browser hielt alle anderen auf.
+- Wer **5 Sekunden** lang nichts abnimmt (hängendes Handy, schlechtes WLAN), wird getrennt und verbindet sich von selbst neu.
+  Das gilt auch für die APRS-Karte.
+
+**📦 Kleinere Anfragen, Portal-Feed nacheinander**
+- Größte Anfrage von **256 MB auf 4 MB** gesenkt – auch ohne Längenangabe (chunked) wird mitgezählt. Nur das Hochladen einer
+  Sicherung zum Prüfen (`/api/admin/backup/inspect`) darf weiter bis 256 MB groß sein.
+- Portal-Feed (`/api/n8/feed`): höchstens **256 KB**, Anfragen werden **nacheinander** entschlüsselt (jede kostet ein scrypt
+  mit 16 MB Speicher, auch eine mit falschem Schlüssel).
+
+**⚖️ Fußzeile**
+- „Impressum · Datenschutz“ hat in der Fußzeile jetzt sicheren Abstand (`.site-footer .n8legal-links`).
+
+**🧰 Gemeinsame Dateien**
+- **N8 Guard 1.2** (`dashboard/n8_guard.py`, in allen N8-Systemen gleich): neuer Parameter `big` – einzelne Pfade dürfen
+  größere Anfragen schicken, alles andere bleibt klein.
+- **N8 Admin-Kit** (`scripts/n8-admin.sh`) auf den Stand des N8-HotSpot gebracht: Unter `set -euo pipefail` konnten
+  `fix-perms`, Keep-Alive und Absturz-Wächter auf einer frischen Installation still abbrechen (fehlende Unit oder Datei).
+  Jetzt abgesichert – wie im Hotspot seit 3.2.1/3.2.2.
+
+**🧪 Tests & Doku**
+- Neu `tests/test_hardening_129.py`: keine Inline-Handler/-Skripte, jede genannte Funktion existiert global, CSP-Header
+  `script-src 'self'`, WebSocket 4403 von fremder Seite, öffentliche Ansicht aus → anonyme Verbindung mit 4401 getrennt,
+  413 über 4 MB, Sicherung prüfen weiter möglich, langsamer Browser wird getrennt, Portal-Feed begrenzt und nacheinander.
+- Tests, die Skriptteile in `dashboard.html` suchten, lesen jetzt `dashboard.js`.
+- Doku: [Sicherheit](docs/de/sicherheit.md).
+
 ## [1.28.0] – 2026-12-06
 
 ### 🧩 Live-Ansicht wie der N8-HotSpot – Blöcke und Anordnung wie im N8 Client

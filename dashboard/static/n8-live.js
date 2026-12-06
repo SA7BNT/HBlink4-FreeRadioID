@@ -8,6 +8,7 @@
  * Builds on dashboard.html (state, escapeHtml, avatarHtml, idLink, roleBadge, tgName, formatDuration,
  * agoText, showIdDetails, openModal, toast). The old blocks (key figures, last heard, systems, log)
  * keep their own code; this file only places them.
+ * 1.29: no inline handlers (CSP without 'unsafe-inline') – data-click / data-enter with data-args, see act.js.
  */
 'use strict';
 
@@ -242,7 +243,7 @@ const N8Live = (() => {
         }
         // last heard as one line
         const done = lhList().filter(u => !u.active).sort((a, b) => (b.last_heard || 0) - (a.last_heard || 0)).slice(0, 6);
-        $('lvLast').innerHTML = done.length ? `<b>LAST</b>` + done.map(u => `<span>${hhmm(u.last_heard)} <em translate="no" onclick="showIdDetails(${Number(u.radio_id)})">${esc(u.callsign || u.talker_alias || u.radio_id)}</em>${u.duration ? ' ' + mmss(u.duration) : ''}</span>`).join('') : '';
+        $('lvLast').innerHTML = done.length ? `<b>LAST</b>` + done.map(u => `<span>${hhmm(u.last_heard)} <em translate="no" data-click="showIdDetails" data-args="[${Number(u.radio_id) || 0}]">${esc(u.callsign || u.talker_alias || u.radio_id)}</em>${u.duration ? ' ' + mmss(u.duration) : ''}</span>`).join('') : '';
         // info line
         const ver = version();
         $('lvBot').innerHTML = [`<span>📶 ${repList().length} <span>stations logged in</span></span>`,
@@ -269,7 +270,7 @@ const N8Live = (() => {
         const group = c.call_type !== 'private';
         return `<div class="lcd-slot on ${c.net ? 'net' : 'rf'}">
             <div class="ts">TS${esc(c.slot)}<span class="dir">${c.net ? '◆ NET' : '▼ RX'}</span></div>
-            <div class="lcd-who" role="button" tabindex="0" onclick="showIdDetails(${id})" onkeydown="if(event.key==='Enter')showIdDetails(${id})">${avatarHtml(id, cs || ta, 42)}
+            <div class="lcd-who" role="button" tabindex="0" data-click="showIdDetails" data-enter="showIdDetails" data-args="[${Number(id) || 0}]">${avatarHtml(id, cs || ta, 42)}
                 <div class="lcd-id"><div class="lcd-callsign" translate="no">${roleBadge(id)}${esc(cs || ta || id)}${fridTag(u.frid)}</div>
                 <div class="lcd-name" translate="no">${ta && ta !== cs ? '💬 ' + esc(ta) : esc(id)}</div></div></div>
             <div class="lcd-tg" translate="no"><b>${esc(tgTxt(c.dst_id, group))}</b><span>${esc(group ? tgName(c.dst_id) : '')}</span></div>
@@ -422,7 +423,7 @@ const N8Live = (() => {
         el.innerHTML = rows.map(u => {
             const id = Number(u.radio_id), net = lhNet(u), on = !!u.active, cs = u.callsign || '', ta = u.talker_alias || '';
             const tg = u.call_type === 'private' ? `→ ${u.talkgroup}` : `TG ${u.talkgroup}${tgName(u.talkgroup) ? ' ' + tgName(u.talkgroup) : ''}`;
-            return `<div class="st-row ${on ? 'on ' + (net ? 'net' : 'rf') : ''}" role="button" tabindex="0" onclick="showIdDetails(${id})" onkeydown="if(event.key==='Enter')showIdDetails(${id})">
+            return `<div class="st-row ${on ? 'on ' + (net ? 'net' : 'rf') : ''}" role="button" tabindex="0" data-click="showIdDetails" data-enter="showIdDetails" data-args="[${Number(id) || 0}]">
                 ${avatarHtml(id, cs || ta, 38)}<span class="st-dot ${on ? 'live' : net ? 'net' : 'rf'}"></span>
                 <div class="st-main"><div class="st-l1">${roleBadge(id)}<b translate="no">${esc(cs || ta || id)}</b>${fridTag(u.frid)}<small translate="no">${esc(ta && ta !== cs ? ta : '')}</small></div>
                     <div class="st-l2" translate="no">${esc(tg)}</div>
@@ -486,7 +487,7 @@ const N8Live = (() => {
             const tg = e.call_type === 'private' ? `→ ${esc(e.talkgroup)}` : `TG ${esc(e.talkgroup)}${tgName(e.talkgroup) ? ` <span>${esc(tgName(e.talkgroup))}</span>` : ''}`;
             const q = e.live ? `<span class="ev-live">● <span>on air</span></span>`
                 : (e.duration ? `<span>${Number(e.duration).toFixed(1)} s</span>` : '') + (e.is_data ? '<span>📟 <span>Data</span></span>' : '') + (e.frid ? '<span>🛡️ FRID</span>' : '');
-            return `<div class="ev ev-call ${e.net ? 'net' : 'rf'} ${e.live ? 'live' : ''}" onclick="showIdDetails(${id})">
+            return `<div class="ev ev-call ${e.net ? 'net' : 'rf'} ${e.live ? 'live' : ''}" data-click="showIdDetails" data-args="[${Number(id) || 0}]">
                 <div class="ev-h"><b translate="no">${esc(cs)}</b>${e.talker_alias && e.talker_alias !== e.callsign ? `<small translate="no">${esc(e.talker_alias)}</small>` : ''}
                     <span class="ev-src">${e.net ? '🌐' : '📻'} <span translate="no">${esc(e.src)}</span> · TS${esc(e.slot)}</span><time>${esc(hhmm(e.ts))}</time></div>
                 <div class="ev-b" translate="no">${tg}</div><div class="ev-q">${q}</div></div>`;
@@ -511,7 +512,7 @@ const N8Live = (() => {
         E.meta = c.live_meta; const live = c.live;
         E.lay = copy(live.layout); E.skin = live.skin; E.viz = live.viz; E.vc = live.visitor_choice; E.radio = { ...live.radio };
         E.cls = classNow();
-        body.innerHTML = `<form class="lve" id="lveForm" onsubmit="event.preventDefault()">
+        body.innerHTML = `<form class="lve" id="lveForm" data-submit="">
             <section class="tile set-tile">
                 <div class="set-panel-head"><div><h3 class="set-panel-title">🧩 Live view</h3>
                     <p class="set-panel-help">Which blocks the Live tab shows and where – every kind of device has its own arrangement, like the N8 Client. Drag a block to move it, drop it on another block to swap the two, pull the corner to change its size, tap it for the menu.</p></div>
@@ -621,7 +622,7 @@ const N8Live = (() => {
         g.addEventListener('keydown', ev => { const b = ev.target.closest('.lve-b'); if (b && (ev.key === 'Enter' || ev.key === ' ')) { ev.preventDefault(); blockMenu(b.dataset.id); } });
     }
     function modal(html) {
-        const m = openModal(`<div class="admin-head"><h2>${html.title}</h2><button class="modal-close" aria-label="Close" onclick="this.closest('.modal-overlay')._close()">×</button></div>${html.body}`, 'lve-modal');
+        const m = openModal(`<div class="admin-head"><h2>${html.title}</h2><button class="modal-close" aria-label="Close" data-click="modalClose" data-args='["@this"]'>×</button></div>${html.body}`, 'lve-modal');
         if (window.N8Kit && N8Kit.i18n && N8Kit.i18n.apply) N8Kit.i18n.apply(m);
         return m;
     }

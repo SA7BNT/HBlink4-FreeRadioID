@@ -136,7 +136,8 @@ class TestBackupAndGuard(unittest.TestCase):
 
 class TestConnectedSystemsCards:
     """1.6.1: one grid, one card renderer; no raw fmtAddr HTML escaped into text."""
-    html = (Path(__file__).resolve().parents[1] / "dashboard" / "static" / "dashboard.html").read_text(encoding="utf-8")
+    html = "".join((Path(__file__).resolve().parents[1] / "dashboard" / "static" / f).read_text(encoding="utf-8")
+                   for f in ("dashboard.html", "dashboard.js"))      # 1.29: the script lives in dashboard.js
 
     def test_single_grid_replaces_masonry(self):
         assert 'id="connAll"' in self.html and 'class="conn-columns"' not in self.html
@@ -152,7 +153,9 @@ class TestConnectedSystemsCards:
         assert "fmtAddr(o.remote_address, o.remote_port)\n                    : `<span class=" in self.html
 
     def test_obp_click_uses_data_attribute(self):
-        assert "obpOpen(this.closest(\\'.conn-card\\').dataset.obp)" in self.html
+        # 1.29: no inline handler any more – data-click + obpOpenCard reads the data attribute of the card
+        assert 'click: `data-click="obpOpenCard" ${ACT(\'@this\')}`' in self.html
+        assert "obpOpen(el.closest('.conn-card').dataset.obp)" in self.html
 
 
 class TestLastHeardEndpoint:

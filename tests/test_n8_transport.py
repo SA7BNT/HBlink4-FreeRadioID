@@ -365,7 +365,7 @@ class TestKit(unittest.TestCase):
         self.assertIn("N8 Kit 1.8.0", kit)
         self.assertIn("if (name === 'crypto')", kit)
         self.assertIn("/api/admin/crypto", kit)
-        html = (root / "dashboard.html").read_text(encoding="utf-8")
+        html = (root / "dashboard.js").read_text(encoding="utf-8")      # 1.29: script moved out of dashboard.html
         self.assertIn("{ id: 'crypto', label: '🔐 Verschlüsselung' }", html)
 
     def test_kit_files_import_transport(self):

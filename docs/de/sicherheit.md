@@ -34,7 +34,29 @@ N8_API_DOCS=1 ./venv/bin/python dashboard/server.py
 
 Der Header `server: uvicorn` wird **nicht** mehr gesendet.
 
-`'unsafe-inline'` ist für Skripte noch erlaubt, weil die Seiten Klick-Handler direkt im HTML haben. Deshalb ist das Escapen (nächster Abschnitt) die eigentliche Schutzschicht gegen XSS; die CSP sorgt dafür, dass ein Angreifer keine **fremden** Skripte nachladen und keine Daten an fremde Server schicken kann.
+**Seit 1.29 ohne `'unsafe-inline'` für Skripte:** `script-src 'self'` – der Browser führt nur Skripte aus, die als Datei vom
+Dashboard kommen. Dashboard und APRS-Karte haben keine Inline-Skripte und keine Inline-Handler (`onclick`, `onchange`,
+`onsubmit` …) mehr: Die Skripte stehen in `static/dashboard.js`, `static/aprs.js` und den kleinen `*-boot.js`; das Markup nennt
+die Funktion in `data-click` / `data-change` / `data-input` / `data-submit` mit den Argumenten als JSON in `data-args`, ein
+Verteiler in `static/act.js` ruft sie auf. Gelangt jemals HTML in die Seite (Talker Alias, Rufzeichen, Stationsname), läuft
+darin enthaltener Code nicht – eine zweite Schutzschicht neben dem Escapen (nächster Abschnitt). `n8_security.py` bleibt die
+gemeinsame Datei aller N8-Systeme; das Dashboard verschärft die Regel in `server.py` (`csp=CSP`). Styles dürfen weiter inline sein.
+
+### 🔌 Live-Verbindung nur von der eigenen Seite (seit 1.29)
+
+Die Live-Verbindung (`/ws`) und die Live-Daten der APRS-Karte (`/api/aprs/ws`) prüfen den `Origin` des Browsers: er muss zum
+aufgerufenen Rechnernamen passen. Eine **fremde Webseite wird abgewiesen** (WebSocket-Close `4403`) – Schutz gegen Cross-Site
+WebSocket Hijacking. Wird die **öffentliche Ansicht abgeschaltet**, trennt das Dashboard sofort alle Live-Verbindungen ohne
+Anmeldung (`4401`).
+
+Jede Live-Meldung wird **einmal** in JSON verwandelt (und einmal für alle Nicht-Admins um IP-Adressen gekürzt) und **parallel**
+an alle Browser geschickt. Wer 5 Sekunden lang nichts abnimmt (hängendes Handy, schlechtes WLAN), wird getrennt und verbindet
+sich von selbst neu – statt alle anderen aufzuhalten.
+
+### 📰 Portal-Feed
+
+`POST /api/n8/feed` nimmt höchstens **256 KB** an und entschlüsselt die Anfragen **nacheinander** – jede kostet ein scrypt mit
+16 MB Speicher, auch eine mit falschem Schlüssel. Viele gleichzeitige Anfragen können das Dashboard so nicht lahmlegen.
 
 ### Daten aus dem Funkverkehr
 
@@ -76,7 +98,7 @@ Seit dem Sicherheits-Update im November 2026 läuft in allen N8-Systemen derselb
 | Seitenaufrufe | 600 pro Minute | `429` |
 | Anmelde-Versuche (POST an Login/Setup) | 30 pro Minute | `429` |
 | WebSocket-Verbindungen | 60 neue pro Minute, höchstens 24 gleichzeitig | Verbindung wird abgelehnt |
-| Größe einer Anfrage | 256 MB (wegen großer Backups) | `413 Payload Too Large` |
+| Größe einer Anfrage | 4 MB (seit 1.29; nur *Sicherung prüfen/hochladen* bis 256 MB) – auch ohne Längenangabe gezählt | `413 Payload Too Large` |
 
 Dazu kommt die **Login-Sperre** des Dashboards: 5 Fehlversuche von derselben IP (auch mit wechselnden Benutzernamen) innerhalb von
 15 Minuten sperren für 15 Minuten (`429`, mit Hinweis in der Anmeldemaske). Eine erfolgreiche Anmeldung setzt den Zähler zurück.

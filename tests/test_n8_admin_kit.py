@@ -34,7 +34,7 @@ def test_keepalive_wired():
         assert k in conf, k
     srv = (ROOT / "dashboard" / "server.py").read_text()
     assert '@app.get("/api/n8/health")' in srv and '@app.post("/api/admin/keepalive")' in srv and '"local only"' in srv
-    html = (ROOT / "dashboard" / "static" / "dashboard.html").read_text()
+    html = (ROOT / "dashboard" / "static" / "dashboard.js").read_text()     # 1.29: script moved out of dashboard.html
     assert "N8Kit.sys.view(" in html and "N8Kit.nav.tree(" in html and "password: false" in html   # N8 Kit 1.1: same System views and menu tree
     assert "sys.view" in (ROOT / "dashboard" / "static" / "n8-kit.js").read_text()
     import subprocess
@@ -47,7 +47,7 @@ def test_crashwatch_wired(tmp_path):
     for k in ('@app.get("/api/admin/crashes")', '@app.get("/api/admin/crashes/{cid}")', '@app.post("/api/admin/crashes/ack")', 'unit="hblink4-dash.service"'):
         assert k in srv, k
     assert 'unit="hblink4.service"' in (ROOT / "hblink4" / "hblink.py").read_text()
-    assert "N8Kit.sys.crashPopup(" in (ROOT / "dashboard" / "static" / "dashboard.html").read_text()
+    assert "N8Kit.sys.crashPopup(" in (ROOT / "dashboard" / "static" / "dashboard.js").read_text()
     sh = (ROOT / "scripts" / "n8-admin.sh").read_text()
     assert "crash-hook)" in sh and "setup-crashwatch)" in sh
     import sys

@@ -98,7 +98,8 @@ class TestLegal(unittest.TestCase):
         self.client.get("/api/n8/ticker")
         self.assertEqual(len(seen), 1)                                   # viele Besucher, ein Abruf beim Portal
         self.assertTrue(seen[0].endswith("/api/portal/ticker"))
-        self.assertIn("N8Kit.ticker(", self.client.get("/dashboard").text)
+        self.assertIn('/static/dashboard-boot.js', self.client.get("/dashboard").text)   # 1.29: no inline script
+        self.assertIn("N8Kit.ticker(", self.client.get("/static/dashboard-boot.js").text)
         self.assertIn("version: '1.8.0'", self.client.get("/static/n8-kit.js").text)
 
 
